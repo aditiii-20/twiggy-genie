@@ -1,0 +1,79 @@
+# Architecture
+
+One Next.js application, one Postgres database. **Only the foundation exists today**; parts marked *planned* are the agreed design.
+
+```mermaid
+flowchart TD
+  U[Browser: Genie chat, cart] --> A["Genie agent /api/chat (planned)"]
+  X[Claude, Cursor, hidden tests] --> M
+  A -- same MCP tools --> M["MCP server /mcp (planned)"]
+  U --> R["Commerce API /api/* (planned)"]
+  M --> D["Domain services: every rule lives here (planned)"]
+  R --> D
+  D --> P[(Postgres)]
+```
+
+**The central idea:** the model proposes, code decides. The hidden tests bypass Genie, so diet, allergen, budget and confirmation rules live in the domain services, beneath both doors. No prompt, client or injected text can reach the database around them.
+
+## Layers
+
+| Layer | Where | May depend on |
+|---|---|---|
+| Presentation | `src/app` pages, components | server |
+| API | `src/app/api/*`, `/mcp` route: parse, authenticate, call a service, format | server |
+| AI orchestration *(planned)* | `src/server/agent`: reaches commerce only through MCP tools | MCP client |
+| MCP *(planned)* | `src/server/mcp`: tool schemas and thin handlers | domain |
+| Business logic *(planned)* | `src/server/domain` | db |
+| Data access | `src/server/db` | config |
+| Config, logging, health | `src/server/config`, `observability`, `health` | – |
+
+ESLint already stops `src/server` from importing `src/app`. Folders are added when they have code in them.
+
+## Data flow: one order *(planned)*
+
+1. The user types a request. Genie's model calls `search_restaurants` with structured filters.
+2. The MCP route turns the bearer token into a user id. The model never supplies a user id.
+3. The service adds that user's diet and allergens to the query, so unsafe dishes aren't returned.
+4. `add_to_cart` checks the same rules again: an id can be guessed or remembered.
+5. `preview_order` re-reads prices and opening status, then stores a confirmation: user, cart hash, total, expiry.
+6. The user says yes. `place_order` consumes the confirmation **in the same transaction** that creates the order. A changed cart, an expired id, a second use or another user's id all fail.
+7. Status is computed from the order's age, so tracking needs no background worker.
+
+## Prompt injection *(planned)*
+
+There is no list of bad phrases, because attackers just reword. Instead, the attack has nothing to grab: the address comes only from the profile, ordering needs a confirmation, and descriptions are returned in a field marked as untrusted. One limit to be honest about: code can't stop an external assistant from *repeating* a lie found in a description, so search results leave descriptions out.
+
+## Technology
+
+| Choice | What and where | Why this one | What it costs us |
+|---|---|---|---|
+| TypeScript 5.9 | Everything | One language and shared types from database to UI | TypeScript 7 is out, but Next's lint config needs below 6.1 |
+| Next.js 16 | UI, REST, `/mcp`, chat | One deploy and one URL. A separate Express or FastAPI service adds CORS, a second deploy and duplicate types | Serverless: no background jobs, no in-memory state |
+| Postgres (Neon) | All state | Orders need transactions and constraints. MongoDB would move those checks into our code | Cold starts and connection limits, so a small pool and the pooled URL |
+| PGlite | Local development and tests | Real Postgres in-process: no Docker, isolated tests | One process at a time; slow first start |
+| Drizzle | Data access | Typed, close to SQL, small. Prisma is heavier for this size | Its error messages can include parameters; our logger strips them |
+| Zod 4 | Env, API and tool schemas | One schema gives validation, types and the MCP JSON Schema | Runtime cost, negligible here |
+| MCP TypeScript SDK v2 *(planned)* | `/mcp` | Stable, a fresh server per request, serves 2025-era clients too | Recent, so fewer examples; test with a real client early |
+| Vercel AI SDK *(planned)* | Genie | Streaming, tool loop, MCP client, swappable model | Another fast-moving API |
+| Gemini Flash or Groq *(planned)* | Genie's model | The brief suggests both; **our evals choose**, not opinion | Free-tier limits could interrupt an eval run |
+| Own sessions *(planned)* | Login and MCP tokens | One token table serves both. `scrypt` for passwords, tokens stored hashed | Security code we must test ourselves |
+| Vitest | Tests | Fast, TypeScript-native | – |
+| Vercel, JSON logs, `/ready` | Hosting and monitoring | Enough for this scale; no monitoring vendor needed | Short log retention |
+
+**Left out on purpose**
+
+- *Vector database:* cuisine, price and spice are structured fields. SQL is exact, and safety filters must be.
+- *LangGraph or another agent framework:* one agent and eight tools is a loop, not a graph.
+- *Redis, Kafka, microservices:* Postgres already holds the state, and nothing here needs a queue.
+- *Docker:* Vercel doesn't use it, and PGlite covers local work.
+
+## Risks
+
+| Risk | Response |
+|---|---|
+| A real MCP client rejects our server | Connect a real client the day the first tool exists |
+| Free-tier rate limits during evals or judging | Provider behind one setting; evals that can resume |
+| Cold start slows the first hidden test | Measure it on the live site |
+| `/api/eval/token` is public by contract | Expiring tokens and a rate limit loose enough for the tests |
+| Two `place_order` calls race | Consume the confirmation with one conditional update; test it concurrently |
+| Four days to the deadline | Mandatory first, deploy early, bonus last |
