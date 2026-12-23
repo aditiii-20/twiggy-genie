@@ -13,6 +13,8 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
+Only one process at a time can open the embedded database. Stop the dev server before running anything else against `.data/`. Deleting that folder resets it.
+
 To use a real Postgres, copy `.env.example` to `.env.local` and set `DATABASE_URL`.
 
 | Command | What it does |

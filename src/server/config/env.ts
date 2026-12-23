@@ -3,6 +3,15 @@ import { z } from "zod";
 
 export const LOCAL_DATABASE_URL = "pglite:./.data/pg";
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** `pg` connects in plain text unless the URL asks for TLS. */
+function sendsPasswordInClear(url: string): boolean {
+  if (!URL.canParse(url)) return false; // a malformed URL fails on connect, with its own error
+  const { hostname, searchParams } = new URL(url);
+  return !LOCAL_HOSTS.has(hostname) && !["require", "verify-full"].includes(searchParams.get("sslmode") ?? "");
+}
+
 const schema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -10,11 +19,16 @@ const schema = z
       .string()
       .regex(/^(postgres(ql)?:\/\/.+|pglite:.+)$/, "must start with postgresql:// or pglite:")
       .optional(),
+    VERCEL: z.string().optional(), // set by the platform
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV === "production" && !env.DATABASE_URL) {
-      ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "is required in production" });
-    }
+    const fail = (message: string) => ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message });
+    if (env.NODE_ENV !== "production") return;
+    if (!env.DATABASE_URL) fail("is required in production");
+    else if (env.DATABASE_URL.startsWith("pglite:")) {
+      // Allowed for `npm start` on a laptop. On Vercel the disk is temporary: orders would vanish.
+      if (env.VERCEL) fail("must be a real Postgres on Vercel, not pglite");
+    } else if (sendsPasswordInClear(env.DATABASE_URL)) fail("must include sslmode=require for a remote host");
   })
   .transform((env) => ({ ...env, DATABASE_URL: env.DATABASE_URL ?? LOCAL_DATABASE_URL }));
 

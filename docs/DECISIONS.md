@@ -20,3 +20,17 @@ Newest last. **Accepted** is in the code. **Proposed** will be settled when that
 **2026-12-24: health check timeout too tight.** PGlite's first query took 5.1 s against a 6 s limit. Raising it to 10 s was a guess, and the next run took 9.3 s. Measured on its own: 3.5 s to create the database, 0.2 s to restart, under 5 ms per query. So the cost is one-off and local. The embedded database now gets 30 s and a live one keeps 6 s.
 
 **2026-12-24: newest versions don't fit together.** TypeScript 7 is current, but `eslint-config-next` 16.5 requires below 6.1. Pinned to 5.9. ESLint is held at 9, which npm now marks unsupported, as a cautious choice; 10 hasn't been tried.
+
+## Foundation validation, 2026-12-24
+
+| Finding | Fix |
+|---|---|
+| `next dev` listened on every network interface, so anyone on the same Wi-Fi could reach it | Dev server binds to localhost |
+| The readiness check read `DATABASE_URL` directly, skipping validation | Uses `getEnv()` |
+| Production accepted a remote Postgres URL without TLS | Refused unless `sslmode=require` or `verify-full` |
+| The embedded database was accepted on Vercel, where files don't last | Refused when `VERCEL` is set |
+| Two processes opening `.data/` together: one fails to start | Documented; tests use in-memory databases |
+
+Checked over a network connection (PGlite behind a Postgres socket): eight parallel requests, a database outage and automatic recovery. Not checked: Neon itself, TLS, Vercel.
+
+**Open:** a Content-Security-Policy belongs with the Genie UI, once we know what it loads.

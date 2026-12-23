@@ -14,6 +14,21 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ NODE_ENV: "production" })).toThrow(/DATABASE_URL is required/);
   });
 
+  it("refuses an embedded database on Vercel, but allows it for a local production run", () => {
+    const env = { NODE_ENV: "production", DATABASE_URL: "pglite:./.data/pg" };
+    expect(() => parseEnv({ ...env, VERCEL: "1" })).toThrow(/real Postgres/);
+    expect(parseEnv(env).DATABASE_URL).toBe(env.DATABASE_URL);
+  });
+
+  it("requires TLS to a remote production database, without leaking the password", () => {
+    const parse = (url: string) => () => parseEnv({ NODE_ENV: "production", DATABASE_URL: url });
+    expect(parse("postgresql://u:hunter2@db.example.com/x")).toThrow(/sslmode=require/);
+    expect(parse("postgresql://u:hunter2@db.example.com/x")).not.toThrow(/hunter2/);
+    expect(parse("postgresql://u:p@db.example.com/x?sslmode=disable")).toThrow(/sslmode=require/);
+    expect(parse("postgresql://u:p@db.example.com/x?sslmode=require")).not.toThrow();
+    expect(parse("postgresql://u:p@localhost:5432/x")).not.toThrow();
+  });
+
   it("names a bad variable without leaking its value", () => {
     const attempt = () => parseEnv({ DATABASE_URL: "mysql://root:hunter2@db" });
     expect(attempt).toThrow(/DATABASE_URL/);
