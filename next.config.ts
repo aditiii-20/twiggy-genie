@@ -1,0 +1,16 @@
+import type { NextConfig } from "next";
+
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
+const config: NextConfig = {
+  poweredByHeader: false,
+  // PGlite loads its WASM from disk by relative path, so it must not be bundled.
+  serverExternalPackages: ["@electric-sql/pglite", "pg"],
+  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
+};
+
+export default config;

@@ -1,0 +1,20 @@
+node_modules/
+.next/
+out/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+
+# secrets: only the template is committed
+.env*
+!.env.example
+
+# local embedded database
+.data/
+
+.vercel/
+*.log
+.DS_Store
+
+# local editor and assistant settings
+.claude/
