@@ -3,9 +3,10 @@ import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { DIETS } from "@/server/domain/catalog/vocabulary";
 import { DomainError } from "@/server/domain/errors";
-import { issueToken } from "@/server/domain/identity/access";
+import { isJudgeKey, issueEvalToken } from "@/server/domain/identity/access";
+import { limitRate } from "@/server/domain/rate-limit";
 import { respond } from "@/server/http/respond";
-import { readJson } from "@/server/http/session";
+import { clientAddress, readJson } from "@/server/http/session";
 import { log } from "@/server/observability/log";
 
 // The shape is fixed by the challenge brief. Unknown fields are ignored: nothing in the body can ask for judging access.
@@ -18,9 +19,15 @@ const profile = z.object({
 
 export function POST(request: Request) {
   return respond("POST /api/eval/token", async () => {
+    const now = new Date();
+    const offered = request.headers.get("x-judge-key");
+    const { JUDGE_KEY } = getEnv();
+    const rule = offered !== null && isJudgeKey(offered, JUDGE_KEY) ? "judge-token" : "eval-token";
+    await limitRate(getDb(), rule, clientAddress(request), now);
+
     const input = await readJson(request, profile);
     try {
-      const { token, judging } = await issueToken(getDb(), input, request.headers.get("x-judge-key"), getEnv().JUDGE_KEY, new Date());
+      const { token, judging } = await issueEvalToken(getDb(), input, offered, JUDGE_KEY, now);
       if (judging) log("info", "judging.token_issued");
       return judging ? { token, mode: "judging" } : { token };
     } catch (error) {

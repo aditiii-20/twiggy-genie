@@ -36,6 +36,12 @@ describe("parseEnv", () => {
     expect(parseEnv({ JUDGE_KEY: "" }).JUDGE_KEY).toBeUndefined();
   });
 
+  it("runs orders in real time unless told otherwise, and refuses a speed that leaves no time to cancel", () => {
+    expect(parseEnv({}).ORDER_SIMULATION_SPEED).toBe(1);
+    expect(parseEnv({ ORDER_SIMULATION_SPEED: "10" }).ORDER_SIMULATION_SPEED).toBe(10);
+    for (const bad of ["0", "61", "fast"]) expect(() => parseEnv({ ORDER_SIMULATION_SPEED: bad })).toThrow(/ORDER_SIMULATION_SPEED/);
+  });
+
   it("names a bad variable without leaking its value", () => {
     const attempt = () => parseEnv({ DATABASE_URL: "mysql://root:hunter2@db" });
     expect(attempt).toThrow(/DATABASE_URL/);

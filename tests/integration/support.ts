@@ -1,10 +1,16 @@
+import { randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
 import rawDishes from "../../data/dishes.json";
 import rawRestaurants from "../../data/restaurants.json";
 import { expect } from "vitest";
-import { createDatabase, type Database } from "@/server/db/client";
+import { createDatabase, type Database, type DatabaseHandle } from "@/server/db/client";
 import { migrate } from "@/server/db/migrate";
 import { searchDishes, type CatalogFilters } from "@/server/domain/catalog/search";
 import { resolveAllergens, type Diet } from "@/server/domain/catalog/vocabulary";
+import type { Diner } from "@/server/domain/identity/access";
+import { addToCart, clearCart } from "@/server/domain/ordering/cart";
+import type { OrderLine } from "@/server/domain/ordering/checks";
+import { previewOrder } from "@/server/domain/ordering/orders";
 import { loadDataset } from "@/server/ingest/load";
 import { validateDataset, type Dataset } from "@/server/ingest/validate";
 
@@ -18,8 +24,28 @@ export function officialDataset(): Dataset {
   return result.dataset;
 }
 
-export async function loadedDatabase() {
-  const handle = createDatabase("pglite:memory://");
+/** A new, empty database on the server at TEST_DATABASE_URL, deleted when closed. */
+async function temporaryDatabase(server: string): Promise<DatabaseHandle> {
+  const name = `twiggy_test_${randomUUID().replaceAll("-", "")}`;
+  const admin = createDatabase(server);
+  await admin.db.execute(sql.raw(`create database ${name}`));
+  const url = new URL(server);
+  url.pathname = `/${name}`;
+  const handle = createDatabase(url.href);
+  return {
+    db: handle.db,
+    close: async () => {
+      await handle.close();
+      await admin.db.execute(sql.raw(`drop database ${name} with (force)`));
+      await admin.close();
+    },
+  };
+}
+
+/** Every test file gets its own database: in memory, or on a real Postgres if TEST_DATABASE_URL is set. */
+export async function loadedDatabase(): Promise<DatabaseHandle> {
+  const server = process.env.TEST_DATABASE_URL;
+  const handle = server ? await temporaryDatabase(server) : createDatabase("pglite:memory://");
   await migrate(handle.db);
   await loadDataset(handle.db, officialDataset());
   return handle;
@@ -42,6 +68,13 @@ export async function allDishIds(db: Database, filters: CatalogFilters, now = LU
       return ids.sort();
     }
   }
+}
+
+/** Fills the cart with exactly these dishes and previews it. */
+export async function quote(db: Database, diner: Diner, lines: readonly OrderLine[], now: Date) {
+  await clearCart(db, diner, now);
+  for (const { dishId, quantity } of lines) await addToCart(db, diner, dishId, quantity, false, now);
+  return previewOrder(db, diner, now);
 }
 
 // ---- An independent statement of the rules, in plain JavaScript over the raw files.

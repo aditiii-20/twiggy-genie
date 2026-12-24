@@ -22,6 +22,13 @@
       "when": 1798086847597,
       "tag": "0002_identity_and_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798087580365,
+      "tag": "0003_accounts_carts_tracking",
+      "breakpoints": true
     }
   ]
 }

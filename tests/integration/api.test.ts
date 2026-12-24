@@ -3,7 +3,7 @@ import { GET as getDishes } from "@/app/api/dishes/route";
 import { GET as getMenuRoute } from "@/app/api/restaurants/[id]/menu/route";
 import { GET as getRestaurants } from "@/app/api/restaurants/route";
 import type { DatabaseHandle } from "@/server/db/client";
-import { issueToken } from "@/server/domain/identity/access";
+import { issueEvalToken } from "@/server/domain/identity/access";
 import { india, loadedDatabase, LUNCH } from "./support";
 
 const globals = globalThis as { __twiggyDb?: DatabaseHandle };
@@ -100,7 +100,7 @@ describe("catalogue API", () => {
 
 describe("signed-in search", () => {
   it("always applies the person's own diet and allergies", async () => {
-    const { token } = await issueToken(globals.__twiggyDb!.db, { diet: "jain", allergens: ["dairy"], city: "Pune", budget: null }, null, undefined, LUNCH);
+    const { token } = await issueEvalToken(globals.__twiggyDb!.db, { diet: "jain", allergens: ["dairy"], city: "Pune", budget: null }, null, undefined, LUNCH);
     const search = async (query: string) => (await getDishes(new Request(`http://test/api/dishes?city=Pune${query}`, { headers: { Authorization: `Bearer ${token}` } }))).json();
     expect((await search("")).applied).toEqual({ diet: "jain", avoidedAllergens: ["dairy"] });
     expect((await search("&allergens=soy")).applied).toEqual({ diet: "jain", avoidedAllergens: ["dairy", "soy"] });

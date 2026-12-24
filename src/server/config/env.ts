@@ -21,6 +21,8 @@ const schema = z
       .optional(),
     // Opens judging mode. Not set means judging mode doesn't exist on this deployment.
     JUDGE_KEY: z.string().min(32, "must be at least 32 random characters").optional(),
+    /** How many times faster than real life orders move. Above 1, there is less time to cancel. */
+    ORDER_SIMULATION_SPEED: z.coerce.number().min(1).max(60).default(1),
     VERCEL: z.string().optional(), // set by the platform
   })
   .superRefine((env, ctx) => {
