@@ -11,15 +11,14 @@ function Status({ label, ok, detail }: { label: string; ok: boolean; detail: str
   );
 }
 
-// Placeholder until the Genie chat lands: it reports only what is really running.
-export default async function Home() {
+/** For us, not for customers: what is really running. */
+export default async function StatusPage() {
   const { checks } = await checkReadiness();
   const { ok, latencyMs } = checks.database;
   const { catalog } = checks;
   return (
     <main className="mx-auto max-w-xl px-6 py-20">
-      <h1 className="text-4xl font-semibold tracking-tight">Twiggy Genie</h1>
-      <p className="mt-3 text-lg text-muted">Order food from any AI assistant, over MCP. Connect one at /mcp. The website’s own chat isn’t built yet.</p>
+      <h1 className="font-display text-4xl font-semibold">Status</h1>
       <dl className="mt-10 border-t border-line">
         <Status label="Web server" ok detail="Running" />
         <Status label="Database" ok={ok} detail={ok ? `Connected, ${latencyMs} ms` : "Not ready. Run npm run db:setup, or see the server log."} />

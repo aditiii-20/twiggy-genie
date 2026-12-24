@@ -2,14 +2,54 @@
 
 @theme {
   --color-paper: #fff8ec;
+  --color-card: #fffdf8;
   --color-ink: #1b1030;
   --color-muted: #5d5470;
   --color-line: #e6d9c3;
+  --color-chili: #b8321a;
+  --color-chili-dark: #96260f;
+  --color-marigold: #f5b42c;
   --color-ok: #14694a;
   --color-bad: #b3261e;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
 }
 
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-marigold);
+  outline-offset: 2px;
+}
+
+/* The order ticket: a kitchen slip with a torn lower edge. */
+.ticket {
+  --tooth: 9px;
+  padding-bottom: calc(var(--tooth) + 1.25rem);
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--tooth)) var(--tooth) repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--tooth)) no-repeat;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.settle {
+  animation: settle 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
