@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { getDb } from "@/server/db/client";
 import { MAX_QUANTITY, setQuantity } from "@/server/domain/ordering/cart";
+import { judgingNotices } from "@/server/domain/identity/applied";
 import { respond } from "@/server/http/respond";
-import { judgingNotices, readJson, requireDiner } from "@/server/http/session";
+import { readJson, requireDiner } from "@/server/http/session";
 
 const body = z.strictObject({ quantity: z.number().int().min(0).max(MAX_QUANTITY) });
 

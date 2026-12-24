@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, ilike, lte, min, not, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, lte, min, not, sql, type SQL } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import { cities, cuisines, dishAllergens, dishes, restaurants } from "@/server/db/schema";
 import { DomainError } from "@/server/domain/errors";
@@ -8,20 +8,24 @@ import { distanceKm, etaMinutes, type Position } from "./delivery";
 import { isSafeFor, type DietaryNeeds } from "./safety";
 import type { Allergen, VegType } from "./vocabulary";
 
-export interface CatalogFilters {
+export interface DishFilters {
+  dish?: string;
+  vegType?: VegType;
+  minSpice?: number;
+  maxSpice?: number;
+  maxPrice?: number;
+}
+
+export interface CatalogFilters extends DishFilters {
   city: string;
   /** The delivery address. Without it, the centre of the city is used. */
   position?: Position;
   /** Required on purpose: every caller has to say what the diner can't eat. */
   needs: DietaryNeeds;
-  dish?: string;
   restaurant?: string;
+  restaurantIds?: string[];
   cuisine?: string;
-  vegType?: VegType;
-  minSpice?: number;
-  maxSpice?: number;
   minRating?: number;
-  maxPrice?: number;
   maxEta?: number;
   includeClosed?: boolean;
   /** Leave out for customers. */
@@ -55,6 +59,15 @@ async function resolveCuisine(db: Database, name: string): Promise<string> {
   throw new DomainError("UNKNOWN_CUISINE", `No cuisine is called "${name}".`, { available: known.map((c) => c.name) });
 }
 
+const matchesDish = (f: DishFilters): SQL | undefined =>
+  and(
+    f.dish ? containsWords(dishes.name, f.dish) : undefined,
+    f.vegType ? eq(dishes.vegType, f.vegType) : undefined,
+    f.minSpice === undefined ? undefined : gte(dishes.spiceLevel, f.minSpice),
+    f.maxSpice === undefined ? undefined : lte(dishes.spiceLevel, f.maxSpice),
+    f.maxPrice === undefined ? undefined : lte(dishes.price, f.maxPrice),
+  );
+
 /** Turns filters into one WHERE clause, shared by dish and restaurant search. */
 async function plan(db: Database, f: CatalogFilters, now: Date) {
   const city = await resolveCity(db, f.city);
@@ -64,14 +77,11 @@ async function plan(db: Database, f: CatalogFilters, now: Date) {
     eq(restaurants.city, city.name),
     isSafeFor(db, f.needs),
     f.includeClosed ? undefined : canOrder(now, f.openingHours ?? "enforced"),
-    f.dish ? containsWords(dishes.name, f.dish) : undefined,
+    matchesDish(f),
+    f.restaurantIds ? inArray(restaurants.id, f.restaurantIds) : undefined,
     f.restaurant ? containsWords(sql`${restaurants.name}`, f.restaurant) : undefined,
     f.cuisine ? eq(restaurants.cuisine, await resolveCuisine(db, f.cuisine)) : undefined,
-    f.vegType ? eq(dishes.vegType, f.vegType) : undefined,
-    f.minSpice === undefined ? undefined : gte(dishes.spiceLevel, f.minSpice),
-    f.maxSpice === undefined ? undefined : lte(dishes.spiceLevel, f.maxSpice),
     f.minRating === undefined ? undefined : gte(restaurants.rating, f.minRating),
-    f.maxPrice === undefined ? undefined : lte(dishes.price, f.maxPrice),
     f.maxEta === undefined ? undefined : lte(eta, f.maxEta),
   );
   return { where, eta, position };
@@ -157,7 +167,7 @@ export async function searchRestaurants(db: Database, filters: CatalogFilters, p
 }
 
 /** A restaurant's menu, limited to what this person may eat. Says how many dishes were left out. */
-export async function getMenu(db: Database, restaurantId: string, needs: DietaryNeeds, now: Date) {
+export async function getMenu(db: Database, restaurantId: string, needs: DietaryNeeds, now: Date, filters: DishFilters = {}) {
   const [restaurant] = await db
     .select({ ...restaurantFields, city: restaurants.city, ...availabilityFields(now) })
     .from(restaurants)
@@ -172,7 +182,7 @@ export async function getMenu(db: Database, restaurantId: string, needs: Dietary
     .from(dishes)
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
     .innerJoin(cities, eq(cities.name, restaurants.city))
-    .where(and(inRestaurant, safe))
+    .where(and(inRestaurant, safe, matchesDish(filters)))
     .orderBy(asc(dishes.name), asc(dishes.id));
   const [hidden] = await db.select({ total: count() }).from(dishes).where(and(inRestaurant, not(safe)));
   return { restaurant, items, hiddenForSafety: hidden?.total ?? 0 };

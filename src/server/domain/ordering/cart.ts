@@ -57,12 +57,15 @@ export async function viewCart(db: Database, diner: Diner, now: Date) {
   return { restaurant: found, items, total, overBudget: diner.budget !== null && total > diner.budget, problem };
 }
 
-export async function addToCart(db: Database, diner: Diner, dishId: string, quantity: number, replaceCart: boolean, now: Date) {
+export async function addToCart(db: Database, diner: Diner, dishId: string, quantity: number, replaceCart: boolean, now: Date, expectedRestaurantId?: string) {
   return db.transaction(async (tx) => {
     const cart = await lockCart(tx, diner.userId);
     const [dish] = await tx.select({ restaurantId: dishes.restaurantId }).from(dishes).where(eq(dishes.id, dishId));
     if (!dish) throw new DomainError("DISH_NOT_FOUND", `There is no dish ${dishId}.`, { dishIds: [dishId] });
     const { restaurantId } = dish;
+    if (expectedRestaurantId !== undefined && expectedRestaurantId !== restaurantId) {
+      throw new DomainError("DISH_NOT_FOUND", `${dishId} isn't on the menu of ${expectedRestaurantId}.`, { dishIds: [dishId] });
+    }
 
     await checkOrder(tx, diner, restaurantId, [{ dishId, quantity }], now);
 

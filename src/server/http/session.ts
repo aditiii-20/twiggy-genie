@@ -2,11 +2,8 @@ import "server-only";
 import { z } from "zod";
 import { getEnv } from "@/server/config/env";
 import type { Database } from "@/server/db/client";
-import type { CatalogFilters } from "@/server/domain/catalog/search";
-import type { DietaryNeeds } from "@/server/domain/catalog/safety";
-import { resolveAllergens } from "@/server/domain/catalog/vocabulary";
 import { DomainError } from "@/server/domain/errors";
-import { authenticate, openingHoursFor, type Diner } from "@/server/domain/identity/access";
+import { authenticate, type Diner } from "@/server/domain/identity/access";
 import { TOKEN_LIFETIME_MS } from "@/server/domain/identity/tokens";
 
 const COOKIE = "twiggy_session";
@@ -63,27 +60,6 @@ export async function requireOwner(request: Request, db: Database, now: Date): P
   if (request.headers.has("authorization")) throw new DomainError("SESSION_REQUIRED", "Only the account owner can do this, signed in on the website.");
   return requireDiner(request, db, now);
 }
-
-/** A signed-in person's profile always applies. A request can add allergies, never remove any. */
-export function needsFor(diner: Diner | null, asked: DietaryNeeds): DietaryNeeds {
-  if (!diner) return asked;
-  if (asked.diet) throw new DomainError("INVALID_INPUT", "Your diet comes from your profile. Use veg_type to narrow a search.");
-  const { allergens } = diner.needs;
-  const all = [...allergens.tracked, ...allergens.untracked, ...asked.allergens.tracked, ...asked.allergens.untracked];
-  return { diet: diner.needs.diet, allergens: resolveAllergens(all) };
-}
-
-export const filtersFor = (diner: Diner | null, filters: CatalogFilters): CatalogFilters => ({
-  ...filters,
-  needs: needsFor(diner, filters.needs),
-  openingHours: diner ? openingHoursFor(diner) : "enforced",
-});
-
-/** Shown on every response where judging mode applies, so it is never silent. */
-export const judgingNotices = (diner: Diner | null) =>
-  diner?.judging
-    ? [{ code: "JUDGING_MODE", message: "Test access: opening hours don't block orders. takingOrders and closedReason still show each restaurant's real status." }]
-    : [];
 
 export async function readJson<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
   const body: unknown = await request.json().catch(() => {

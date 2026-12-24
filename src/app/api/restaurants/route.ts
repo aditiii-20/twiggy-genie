@@ -1,8 +1,9 @@
 import { getDb } from "@/server/db/client";
 import { searchRestaurants } from "@/server/domain/catalog/search";
-import { describe, parseRestaurantSearch } from "@/server/http/catalog-query";
+import { parseRestaurantSearch } from "@/server/http/catalog-query";
+import { describe, filtersFor, judgingNotices } from "@/server/domain/identity/applied";
 import { respond } from "@/server/http/respond";
-import { filtersFor, judgingNotices, optionalDiner } from "@/server/http/session";
+import { optionalDiner } from "@/server/http/session";
 
 export function GET(request: Request) {
   return respond("GET /api/restaurants", async () => {

@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { getDb } from "@/server/db/client";
 import { addToCart, MAX_QUANTITY } from "@/server/domain/ordering/cart";
+import { judgingNotices } from "@/server/domain/identity/applied";
 import { respond } from "@/server/http/respond";
-import { judgingNotices, readJson, requireDiner } from "@/server/http/session";
+import { readJson, requireDiner } from "@/server/http/session";
 
 const body = z.strictObject({
   dishId: z.string().min(1).max(20),

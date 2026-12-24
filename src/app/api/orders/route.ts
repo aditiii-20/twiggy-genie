@@ -3,8 +3,9 @@ import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { listOrders } from "@/server/domain/ordering/lifecycle";
 import { placeOrder } from "@/server/domain/ordering/orders";
+import { judgingNotices } from "@/server/domain/identity/applied";
 import { respond } from "@/server/http/respond";
-import { judgingNotices, readJson, requireDiner } from "@/server/http/session";
+import { readJson, requireDiner } from "@/server/http/session";
 
 const body = z.strictObject({ confirmationId: z.uuid(), highValueConfirmed: z.boolean().default(false) });
 

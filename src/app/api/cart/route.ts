@@ -1,7 +1,8 @@
 import { getDb } from "@/server/db/client";
 import { clearCart, viewCart } from "@/server/domain/ordering/cart";
+import { judgingNotices } from "@/server/domain/identity/applied";
 import { respond } from "@/server/http/respond";
-import { judgingNotices, requireDiner } from "@/server/http/session";
+import { requireDiner } from "@/server/http/session";
 
 export function GET(request: Request) {
   return respond("GET /api/cart", async () => {

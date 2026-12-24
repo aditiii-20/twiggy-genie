@@ -1,8 +1,9 @@
 import { getDb } from "@/server/db/client";
 import { getMenu } from "@/server/domain/catalog/search";
-import { describe, parseNeeds } from "@/server/http/catalog-query";
+import { parseNeeds } from "@/server/http/catalog-query";
+import { describe, judgingNotices, needsFor } from "@/server/domain/identity/applied";
 import { respond } from "@/server/http/respond";
-import { judgingNotices, needsFor, optionalDiner } from "@/server/http/session";
+import { optionalDiner } from "@/server/http/session";
 
 export function GET(request: Request, { params }: RouteContext<"/api/restaurants/[id]/menu">) {
   return respond("GET /api/restaurants/[id]/menu", async () => {
