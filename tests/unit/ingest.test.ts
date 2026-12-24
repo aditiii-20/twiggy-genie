@@ -67,6 +67,14 @@ describe("validateDataset", () => {
     expect(errorsOf([restaurant], [{ ...dish, ...change }])).toHaveLength(1);
   });
 
+  it("rejects a city whose time zone isn't known, because its hours would be meaningless", () => {
+    expect(errorsOf([{ ...restaurant, city: "Dubai" }], [dish])[0]).toMatch(/city: has no known time zone/);
+  });
+
+  it("rejects a column for closing days until we decide how to load it", () => {
+    expect(errorsOf([{ ...restaurant, closed_on: "Monday" }], [dish])).toHaveLength(1);
+  });
+
   it("rejects files that are empty or not lists", () => {
     expect(errorsOf([], {})).toEqual(["restaurants file: is empty", "dishes file: is not a list"]);
   });

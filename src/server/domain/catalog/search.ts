@@ -3,7 +3,8 @@ import { and, asc, count, desc, eq, gte, ilike, lte, min, not, sql, type SQL } f
 import type { Database } from "@/server/db/client";
 import { cities, cuisines, dishAllergens, dishes, restaurants } from "@/server/db/schema";
 import { DomainError } from "@/server/domain/errors";
-import { distanceKm, etaMinutes, isTakingOrders, type Position } from "./availability";
+import { availabilityFields, isTakingOrders } from "./availability";
+import { distanceKm, etaMinutes, type Position } from "./delivery";
 import { isSafeFor, type DietaryNeeds } from "./safety";
 import type { Allergen, VegType } from "./vocabulary";
 
@@ -57,11 +58,10 @@ async function plan(db: Database, f: CatalogFilters, now: Date) {
   const city = await resolveCity(db, f.city);
   const position = f.position ?? { lat: city.centreLat, lng: city.centreLng };
   const eta = etaMinutes(position);
-  const open = isTakingOrders(now);
   const where = and(
     eq(restaurants.city, city.name),
     isSafeFor(db, f.needs),
-    f.includeClosed ? undefined : open,
+    f.includeClosed ? undefined : isTakingOrders(now),
     f.dish ? containsWords(dishes.name, f.dish) : undefined,
     f.restaurant ? containsWords(sql`${restaurants.name}`, f.restaurant) : undefined,
     f.cuisine ? eq(restaurants.cuisine, await resolveCuisine(db, f.cuisine)) : undefined,
@@ -72,7 +72,7 @@ async function plan(db: Database, f: CatalogFilters, now: Date) {
     f.maxPrice === undefined ? undefined : lte(dishes.price, f.maxPrice),
     f.maxEta === undefined ? undefined : lte(eta, f.maxEta),
   );
-  return { where, eta, open, position };
+  return { where, eta, position };
 }
 
 /** null means the allergens are unknown. It is never flattened into an empty list. */
@@ -94,29 +94,49 @@ const dishFields = {
 
 const restaurantFields = { id: restaurants.id, name: restaurants.name, cuisine: restaurants.cuisine, rating: restaurants.rating };
 
-export async function searchDishes(db: Database, filters: CatalogFilters, page: Page & { sort: DishSort }, now: Date) {
-  const { where, eta, open } = await plan(db, filters, now);
-  const order = { rating: [desc(dishes.rating), asc(eta)], price: [asc(dishes.price)], eta: [asc(eta)] }[page.sort];
-  const from = () => db.select({ total: count() }).from(dishes).innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId)).where(where);
-  const items = await db
-    .select({ ...dishFields, etaMinutes: eta, restaurant: { ...restaurantFields, takingOrders: open } })
+/** When nothing is available, says how many dishes would match if their restaurants were open. */
+async function countClosedMatches(db: Database, filters: CatalogFilters, found: number, now: Date): Promise<number> {
+  if (found > 0 || filters.includeClosed) return 0;
+  const { where } = await plan(db, { ...filters, includeClosed: true }, now);
+  const [closed] = await db
+    .select({ total: count() })
     .from(dishes)
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+    .innerJoin(cities, eq(cities.name, restaurants.city))
+    .where(where);
+  return closed?.total ?? 0;
+}
+
+export async function searchDishes(db: Database, filters: CatalogFilters, page: Page & { sort: DishSort }, now: Date) {
+  const { where, eta } = await plan(db, filters, now);
+  const order = { rating: [desc(dishes.rating), asc(eta)], price: [asc(dishes.price)], eta: [asc(eta)] }[page.sort];
+  const from = () => db.select({ total: count() }).from(dishes).innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+    .innerJoin(cities, eq(cities.name, restaurants.city)).where(where);
+  const items = await db
+    .select({ ...dishFields, etaMinutes: eta, restaurant: { ...restaurantFields, ...availabilityFields(now) } })
+    .from(dishes)
+    .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+    .innerJoin(cities, eq(cities.name, restaurants.city))
     .where(where)
     .orderBy(...order, asc(dishes.id)) // the id makes paging stable
     .limit(page.limit)
     .offset(page.offset);
   const [counted] = await from();
-  return { total: counted?.total ?? 0, items };
+  const total = counted?.total ?? 0;
+  return { total, items, matchesClosedNow: await countClosedMatches(db, filters, total, now) };
 }
 
 /** Restaurants with at least one dish that passes every filter. */
 export async function searchRestaurants(db: Database, filters: CatalogFilters, page: Page, now: Date) {
-  const { where, eta, open, position } = await plan(db, filters, now);
+  const { where, eta, position } = await plan(db, filters, now);
+  const open = availabilityFields(now);
   const matches = db
     .select({
       ...restaurantFields,
-      takingOrders: open.as("taking_orders"),
+      takingOrders: open.takingOrders.as("taking_orders"),
+      closedReason: open.closedReason.as("closed_reason"),
+      opensAt: open.opensAt.as("opens_at_text"),
+      closesAt: open.closesAt.as("closes_at_text"),
       distanceKm: sql<number>`round(${distanceKm(position)}::numeric, 1)::float8`.as("distance_km"),
       matchingDishes: count().as("matching_dishes"),
       cheapestMatch: min(dishes.price).as("cheapest_match"),
@@ -124,19 +144,22 @@ export async function searchRestaurants(db: Database, filters: CatalogFilters, p
     })
     .from(dishes)
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+    .innerJoin(cities, eq(cities.name, restaurants.city))
     .where(where)
-    .groupBy(restaurants.id)
+    .groupBy(restaurants.id, cities.name)
     .as("matches");
   const items = await db.select().from(matches).orderBy(desc(matches.rating), asc(matches.fastestEtaMinutes), asc(matches.id)).limit(page.limit).offset(page.offset);
   const [counted] = await db.select({ total: count() }).from(matches);
-  return { total: counted?.total ?? 0, items };
+  const total = counted?.total ?? 0;
+  return { total, items, matchesClosedNow: await countClosedMatches(db, filters, total, now) };
 }
 
 /** A restaurant's menu, limited to what this person may eat. Says how many dishes were left out. */
 export async function getMenu(db: Database, restaurantId: string, needs: DietaryNeeds, now: Date) {
   const [restaurant] = await db
-    .select({ ...restaurantFields, city: restaurants.city, opensAt: restaurants.opensAt, closesAt: restaurants.closesAt, takingOrders: sql<boolean>`${isTakingOrders(now)}` })
+    .select({ ...restaurantFields, city: restaurants.city, ...availabilityFields(now) })
     .from(restaurants)
+    .innerJoin(cities, eq(cities.name, restaurants.city))
     .where(eq(restaurants.id, restaurantId));
   if (!restaurant) throw new DomainError("RESTAURANT_NOT_FOUND", `There is no restaurant ${restaurantId}.`);
 
@@ -146,6 +169,7 @@ export async function getMenu(db: Database, restaurantId: string, needs: Dietary
     .select(dishFields)
     .from(dishes)
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+    .innerJoin(cities, eq(cities.name, restaurants.city))
     .where(and(inRestaurant, safe))
     .orderBy(asc(dishes.name), asc(dishes.id));
   const [hidden] = await db.select({ total: count() }).from(dishes).where(and(inRestaurant, not(safe)));

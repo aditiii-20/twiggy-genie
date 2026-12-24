@@ -10,6 +10,8 @@ export const cities = pgTable("cities", {
   // Midpoint of the city's restaurants. Used for ETA until a user has an address.
   centreLat: doublePrecision("centre_lat").notNull(),
   centreLng: doublePrecision("centre_lng").notNull(),
+  /** IANA name. Opening hours are local times, so they mean nothing without it. */
+  timezone: text("timezone").notNull(),
 });
 
 /** The only category the dataset has. Dishes inherit it from their restaurant. */
@@ -29,9 +31,14 @@ export const restaurants = pgTable(
     lat: doublePrecision("lat").notNull(),
     lng: doublePrecision("lng").notNull(),
     rating: numeric("rating", { precision: 2, scale: 1, mode: "number" }).notNull(),
-    /** India time. Closing before opening means the hours cross midnight. */
+    /** Local to the city. Closing before opening means the hours cross midnight. */
     opensAt: time("opens_at").notNull(),
     closesAt: time("closes_at").notNull(),
+    /**
+     * ISO weekdays (1 = Monday) with no opening. The dataset has no such field, so it stays
+     * empty until someone sets it. For hours past midnight it means the day the shift starts.
+     */
+    closedDays: smallint("closed_days").array().notNull().default([]),
     isOpen: boolean("is_open").notNull(),
     priceBand: smallint("price_band").notNull(),
   },
@@ -40,6 +47,7 @@ export const restaurants = pgTable(
     check("restaurants_rating_range", sql`${t.rating} between 0 and 5`),
     check("restaurants_price_band_range", sql`${t.priceBand} between 1 and 4`),
     check("restaurants_position_range", sql`${t.lat} between -90 and 90 and ${t.lng} between -180 and 180`),
+    check("restaurants_closed_days_valid", sql`${t.closedDays} <@ array[1,2,3,4,5,6,7]::smallint[]`),
     check("restaurants_hours_not_empty", sql`${t.opensAt} <> ${t.closesAt}`),
   ],
 );

@@ -3,7 +3,7 @@ import { GET as getDishes } from "@/app/api/dishes/route";
 import { GET as getMenuRoute } from "@/app/api/restaurants/[id]/menu/route";
 import { GET as getRestaurants } from "@/app/api/restaurants/route";
 import type { DatabaseHandle } from "@/server/db/client";
-import { loadedDatabase, LUNCH } from "./support";
+import { india, loadedDatabase, LUNCH } from "./support";
 
 const globals = globalThis as { __twiggyDb?: DatabaseHandle };
 beforeAll(async () => {
@@ -45,6 +45,21 @@ describe("catalogue API", () => {
   it("explains an empty result caused by an allergen we don't track", async () => {
     const { body } = await call("/api/dishes?city=Pune&allergens=sesame");
     expect(body).toMatchObject({ total: 0, items: [], notices: [{ code: "ALLERGEN_NOT_TRACKED", allergens: ["sesame"] }] });
+  });
+
+  it("says so when dishes match but every restaurant is closed", async () => {
+    vi.setSystemTime(india("09:53"));
+    try {
+      for (const kind of ["dishes", "restaurants"]) {
+        const { body } = await call(`/api/${kind}?city=Pune`);
+        expect(body).toMatchObject({ total: 0, items: [], notices: [{ code: "RESTAURANTS_CLOSED", dishes: 500 }] });
+        expect(body).not.toHaveProperty("matchesClosedNow");
+      }
+      const { body } = await call("/api/dishes?city=Pune&include_closed=true&limit=1");
+      expect(body).toMatchObject({ total: 500, notices: [], items: [{ restaurant: { takingOrders: false } }] });
+    } finally {
+      vi.setSystemTime(LUNCH);
+    }
   });
 
   it.each([

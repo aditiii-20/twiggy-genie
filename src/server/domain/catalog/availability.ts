@@ -1,43 +1,66 @@
 import "server-only";
-import { sql, type SQL } from "drizzle-orm";
-import { dishes, restaurants } from "@/server/db/schema";
+import { eq, sql, type SQL } from "drizzle-orm";
+import type { Database } from "@/server/db/client";
+import { cities, restaurants } from "@/server/db/schema";
+import { DomainError } from "@/server/domain/errors";
 
-const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000; // no daylight saving in India
+export type ClosedReason = "NOT_ACCEPTING_ORDERS" | "CLOSED_TODAY" | "OUTSIDE_HOURS";
 
-/** "HH:MM:SS" in India, whatever time zone the server runs in. */
-export function indiaTime(now: Date): string {
-  return new Date(now.getTime() + INDIA_OFFSET_MS).toISOString().slice(11, 19);
-}
+/**
+ * Why a restaurant can't take an order at `now`, or null if it can. The only definition of
+ * availability: search, menus and ordering all use it. The query must join `cities`.
+ *
+ * - `is_open` must be true AND the local time must be inside the restaurant's own hours.
+ * - Opening time is inclusive, closing time is not.
+ * - After midnight, an 18:00-02:00 restaurant is still on the previous day's shift, so that is
+ *   the day checked against `closed_days`.
+ */
+export function closedReason(now: Date): SQL<ClosedReason | null> {
+  const local = sql`(${now.toISOString()}::timestamptz at time zone ${cities.timezone})`;
+  const time = sql`${local}::time`;
+  const { opensAt, closesAt, closedDays, isOpen } = restaurants;
 
-/** Taking orders: not marked closed, and inside today's hours. Opening is inclusive, closing is not. */
-export function isTakingOrders(now: Date): SQL<boolean> {
-  const time = sql`${indiaTime(now)}::time`;
-  const { opensAt, closesAt, isOpen } = restaurants;
-  return sql<boolean>`(${isOpen} and case
-    when ${opensAt} < ${closesAt} then ${time} >= ${opensAt} and ${time} < ${closesAt}
-    else ${time} >= ${opensAt} or ${time} < ${closesAt}
+  const overnight = sql`${closesAt} < ${opensAt}`;
+  const shiftDate = sql`case when ${overnight} and ${time} < ${closesAt} then ${local} - interval '1 day' else ${local} end`;
+  const inHours = sql`case when ${overnight}
+    then ${time} >= ${opensAt} or ${time} < ${closesAt}
+    else ${time} >= ${opensAt} and ${time} < ${closesAt} end`;
+
+  return sql<ClosedReason | null>`(case
+    when not ${isOpen} then 'NOT_ACCEPTING_ORDERS'
+    when extract(isodow from ${shiftDate}) = any(${closedDays}) then 'CLOSED_TODAY'
+    when not (${inHours}) then 'OUTSIDE_HOURS'
   end)`;
 }
 
-export interface Position {
-  lat: number;
-  lng: number;
-}
+export const isTakingOrders = (now: Date): SQL<boolean> => sql<boolean>`(${closedReason(now)} is null)`;
 
-/** Assumption A2: straight-line distance at an average city speed. */
-export const DELIVERY_SPEED_KMH = 20;
-const EARTH_RADIUS_KM = 6371;
+/** What callers are told about opening. Times are local to the restaurant. */
+export const availabilityFields = (now: Date) => ({
+  takingOrders: isTakingOrders(now),
+  closedReason: closedReason(now),
+  opensAt: sql<string>`to_char(${restaurants.opensAt}, 'HH24:MI')`,
+  closesAt: sql<string>`to_char(${restaurants.closesAt}, 'HH24:MI')`,
+});
 
-export function distanceKm(to: Position): SQL<number> {
-  const { lat, lng } = restaurants;
-  // Haversine. least() guards asin() against rounding just above 1.
-  return sql<number>`(${2 * EARTH_RADIUS_KM}::float8 * asin(least(1, sqrt(
-    power(sin(radians(${to.lat}::float8 - ${lat}) / 2), 2) +
-    cos(radians(${lat})) * cos(radians(${to.lat}::float8)) * power(sin(radians(${to.lng}::float8 - ${lng}) / 2), 2)
-  ))))`;
-}
+/**
+ * The guard for ordering. Preview and place must both call it, inside their transaction:
+ * a restaurant can close between the two.
+ */
+export async function requireTakingOrders(db: Pick<Database, "select">, restaurantId: string, now: Date): Promise<void> {
+  const [restaurant] = await db
+    .select({ name: restaurants.name, ...availabilityFields(now) })
+    .from(restaurants)
+    .innerJoin(cities, eq(cities.name, restaurants.city))
+    .where(eq(restaurants.id, restaurantId));
+  if (!restaurant) throw new DomainError("RESTAURANT_NOT_FOUND", `There is no restaurant ${restaurantId}.`);
 
-/** Whole minutes, rounded up. Filters and displays share it, so they can't disagree. */
-export function etaMinutes(to: Position): SQL<number> {
-  return sql<number>`(${dishes.prepMinutes} + ceil(${distanceKm(to)} / ${DELIVERY_SPEED_KMH}::float8 * 60))::int`;
+  const { name, closedReason: reason, opensAt, closesAt } = restaurant;
+  if (reason === null) return;
+  const message = {
+    NOT_ACCEPTING_ORDERS: `${name} isn't accepting orders.`,
+    CLOSED_TODAY: `${name} is closed today.`,
+    OUTSIDE_HOURS: `${name} is closed now. Its hours are ${opensAt} to ${closesAt}.`,
+  }[reason];
+  throw new DomainError("RESTAURANT_CLOSED", message, { reason, opensAt, closesAt });
 }

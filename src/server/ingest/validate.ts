@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { ALLERGENS, VEG_TYPES, type Allergen } from "@/server/domain/catalog/vocabulary";
 
+/**
+ * The dataset gives local times but no time zone. These are facts about the cities, not guesses
+ * about restaurants. A city missing here stops the load, so its hours are never misread.
+ */
+export const CITY_TIMEZONES: ReadonlyMap<string, string> = new Map(
+  ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"].map((city) => [city, "Asia/Kolkata"]),
+);
+
 const name = z.string().min(1).refine((s) => s === s.trim(), "has leading or trailing spaces");
 const rating = z.number().min(0).max(5).refine((n) => Math.abs(n * 10 - Math.round(n * 10)) < 1e-9, "has more than one decimal");
 const hours = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/, "must look like 10:00-23:00");
@@ -10,7 +18,7 @@ const restaurantRow = z
   .strictObject({
     id: z.string().regex(/^R\d{3}$/),
     name,
-    city: name,
+    city: name.refine((c) => CITY_TIMEZONES.has(c), "has no known time zone; add it to CITY_TIMEZONES"),
     cuisine: name,
     description: z.string(),
     lat: z.number().min(-90).max(90),

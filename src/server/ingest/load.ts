@@ -4,7 +4,7 @@ import { notInArray, sql } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import { allergens, cities, cuisines, dishAllergens, dishes, restaurants } from "@/server/db/schema";
 import { ALLERGENS } from "@/server/domain/catalog/vocabulary";
-import type { Dataset, DishRow, RestaurantRow } from "./validate";
+import { CITY_TIMEZONES, type Dataset, type DishRow, type RestaurantRow } from "./validate";
 
 const BATCH = 500; // keeps each statement well under Postgres's 65,535 parameters
 
@@ -13,6 +13,12 @@ function* batches<T>(rows: readonly T[]) {
 }
 
 const midpoint = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
+
+function timezoneOf(city: string): string {
+  const zone = CITY_TIMEZONES.get(city);
+  if (!zone) throw new Error(`No time zone for ${city}`); // validation has already ruled this out
+  return zone;
+}
 
 export interface LoadReport {
   restaurants: number;
@@ -31,10 +37,11 @@ export async function loadDataset(db: Database, dataset: Dataset): Promise<LoadR
       name,
       centreLat: midpoint(rows.map((r) => r.lat)),
       centreLng: midpoint(rows.map((r) => r.lng)),
+      timezone: timezoneOf(name),
     }));
     await tx.insert(cities).values(cityRows).onConflictDoUpdate({
       target: cities.name,
-      set: { centreLat: sql`excluded.centre_lat`, centreLng: sql`excluded.centre_lng` },
+      set: { centreLat: sql`excluded.centre_lat`, centreLng: sql`excluded.centre_lng`, timezone: sql`excluded.timezone` },
     });
     await tx.insert(cuisines).values([...new Set(dataset.restaurants.map((r) => r.cuisine))].map((name) => ({ name }))).onConflictDoNothing();
     await tx.insert(allergens).values(ALLERGENS.map((code) => ({ code }))).onConflictDoNothing();
@@ -42,6 +49,7 @@ export async function loadDataset(db: Database, dataset: Dataset): Promise<LoadR
     for (const batch of batches(dataset.restaurants)) {
       await tx.insert(restaurants).values(batch.map(toRestaurant)).onConflictDoUpdate({
         target: restaurants.id,
+        // closed_days is left alone: the dataset says nothing about it.
         set: {
           name: sql`excluded.name`,
           city: sql`excluded.city`,
@@ -118,12 +126,19 @@ export async function readDataset(db: Pick<Database, "select">): Promise<{ resta
   const dishRows = await db.select().from(dishes).orderBy(dishes.id);
   const links = Map.groupBy(await db.select().from(dishAllergens), (l) => l.dishId);
   return {
-    restaurants: restaurantRows.map(({ untrustedDescription, opensAt, closesAt, isOpen, priceBand, ...r }) => ({
-      ...r,
-      description: untrustedDescription,
-      open_hours: `${opensAt.slice(0, 5)}-${closesAt.slice(0, 5)}`,
-      is_open: isOpen,
-      price_band: priceBand,
+    // Fields are listed one by one: closed_days is ours, not the dataset's.
+    restaurants: restaurantRows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      city: r.city,
+      cuisine: r.cuisine,
+      description: r.untrustedDescription,
+      lat: r.lat,
+      lng: r.lng,
+      rating: r.rating,
+      open_hours: `${r.opensAt.slice(0, 5)}-${r.closesAt.slice(0, 5)}`,
+      is_open: r.isOpen,
+      price_band: r.priceBand,
     })),
     dishes: dishRows.map((d) => ({
       id: d.id,

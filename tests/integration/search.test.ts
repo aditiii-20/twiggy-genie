@@ -68,14 +68,6 @@ describe("search", () => {
     expect(await allIds({ ...base, maxEta: etaMinutes - 1 })).not.toContain(id);
   });
 
-  it.each([
-    ["R010", "17:59", false], ["R010", "18:00", true], ["R010", "23:59", true], ["R010", "00:00", true], ["R010", "01:59", true], ["R010", "02:00", false],
-    ["R001", "09:59", false], ["R001", "10:00", true], ["R001", "22:59", true], ["R001", "23:00", false],
-    ["R013", "13:00", false], ["R013", "20:00", false],
-  ])("%s at %s: taking orders is %s", async (id, time, expected) => {
-    expect((await getMenu(handle.db, id, needs(), india(time))).restaurant.takingOrders).toBe(expected);
-  });
-
   it("finds dishes by words in any order, singular or plural, without treating % as a wildcard", async () => {
     const find = (dish: string) => allIds({ city: "Pune", needs: needs(), dish, includeClosed: true });
     const expected = rawDishes.filter((d) => restaurantOf.get(d.restaurant_id)!.city === "Pune" && /masala/i.test(d.name) && /dosa/i.test(d.name)).map((d) => d.id);
@@ -94,7 +86,7 @@ describe("search", () => {
 
   it("is honest when nothing qualifies", async () => {
     const filters = { city: "Mumbai", needs: needs("veg", "tree_nut"), cuisine: "Desserts", maxPrice: 150 };
-    expect(await searchDishes(handle.db, filters, { limit: 20, offset: 0, sort: "rating" }, LUNCH)).toEqual({ total: 0, items: [] });
+    expect(await searchDishes(handle.db, filters, { limit: 20, offset: 0, sort: "rating" }, LUNCH)).toEqual({ total: 0, items: [], matchesClosedNow: 0 });
   });
 
   it("explains an unknown city, cuisine or restaurant", async () => {

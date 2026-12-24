@@ -2,7 +2,7 @@ import "server-only";
 import { DomainError, type ErrorCode } from "@/server/domain/errors";
 import { log } from "@/server/observability/log";
 
-const STATUS: Record<ErrorCode, number> = { INVALID_INPUT: 400, UNKNOWN_CITY: 400, UNKNOWN_CUISINE: 400, RESTAURANT_NOT_FOUND: 404 };
+const STATUS: Record<ErrorCode, number> = { INVALID_INPUT: 400, UNKNOWN_CITY: 400, UNKNOWN_CUISINE: 400, RESTAURANT_NOT_FOUND: 404, RESTAURANT_CLOSED: 409 };
 
 const send = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
