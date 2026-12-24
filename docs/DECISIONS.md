@@ -185,3 +185,24 @@ This relaxes an earlier decision, "no public bypass", on purpose: that endpoint 
 | `is_open: false` still refuses everyone | That is the closing rule the dataset itself states |
 
 **Tested by breaking it:** applying it to everyone, and never ending it. Both were caught.
+
+## Milestone 4: Genie, 2026-12-24
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| `place_order` is missing until code sees a yes | Tell the model to wait, in the prompt | A prompt is a request. A tool that isn't there can't be called |
+| A yes is a short list of words, and any unknown word makes it a no | Ask a model whether it was a yes | It can't be talked round. The cost of a mistake is one extra question |
+| After a yes, the first step is forced to be the order | Let the model decide | A yes always orders, also on a weaker model |
+| Genie uses our MCP server in the same process | Over HTTP with a token | The same tools, with no token to keep safe and no network hop |
+| Three Gemini models in a row | One model | On the free tier we saw 429, 503 and silence within one hour |
+| The preview card is drawn from the tool's answer | From the model's text | The person says yes to real numbers |
+| A one-click demo | Sign-up only | A visitor can try it in seconds. Demo people follow opening hours, like everybody |
+
+**Problems found**
+
+- Our helper returned the result of `scrollIntoView` from a React effect. New browsers return a promise there, and the page crashed on its first real use.
+- An empty message list crashed the check for long messages and gave a 500. A test caught it.
+- A weaker model answered English in Hinglish, because the prompt mentioned Hinglish as an example. The rule now stands alone, at the end.
+- The preview card said "Pay on delivery". Nobody had decided that. Removed.
+
+**Tested against a model that misbehaves.** The tests use a scripted model that tries to order without a yes, order in the same breath as the preview, order somebody else's cart, and drop an allergy. None of it works.

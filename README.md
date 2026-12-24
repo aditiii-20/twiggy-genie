@@ -2,7 +2,7 @@
 
 Order food from any AI assistant, over MCP. Built for India AI Open 2026, Round 2.
 
-> **Status: the commerce backend and the MCP server are ready.** An AI assistant can search, fill a cart, order, track and cancel. There is no website yet, and the Genie chat is not built; see the [roadmap](docs/ROADMAP.md).
+> **Live: https://twiggy-genie-chi-liart.vercel.app.** The backend, the MCP server and Genie, our own chat, are built. The evals are next; see the [roadmap](docs/ROADMAP.md).
 
 ## Run it
 
@@ -15,6 +15,8 @@ npm run dev        # http://localhost:3000
 ```
 
 Only one process at a time can open the embedded database. Stop the dev server before running anything else against `.data/`. Deleting that folder resets it.
+
+For Genie, put a free [Gemini key](https://aistudio.google.com/apikey) in `.env.local` as `GOOGLE_GENERATIVE_AI_API_KEY`. Everything else works without it.
 
 To use a real Postgres, copy `.env.example` to `.env.local` and set `DATABASE_URL`.
 
@@ -52,11 +54,22 @@ curl -X POST http://localhost:3000/api/eval/token -H "Content-Type: application/
 
 Restaurants are closed from 02:00 to 10:00 India time, and searches say so. The tools, examples and errors are in [docs/MCP.md](docs/MCP.md).
 
+## Genie, the chat
+
+Open the site and choose **Try it now**: no sign-up needed. Genie finds food with the same nine MCP tools that any other assistant gets, shows each step, and keeps a live cart next to the chat.
+
+- **It can't order by itself.** The tool that places an order doesn't exist for the model until you answer a preview with a plain yes. "Yes, but make it two" isn't one. The check is ordinary code, and so is the order that follows.
+- **The preview is drawn from the server's numbers,** not from what the model says.
+- **It keeps working when a model doesn't.** If one Gemini model is overloaded, slow or out of quota, the next one answers.
+
+How it works is in the [architecture](ARCHITECTURE.md#genie).
+
 ## Accounts and access
 
 | Who | How they sign in | What they can do |
 |---|---|---|
 | A person on the website | Email and password, then an `HttpOnly` cookie for 7 days | Everything, for their own account |
+| Someone trying the demo | One click. A separate person without an email, for 7 days | The same as a person with an account |
 | Their AI assistant | A token they create, valid for 30 days, which they can revoke | Search, cart and orders. **Not** the profile: a tricked assistant can't change the address or remove an allergy |
 | The challenge's tests | `POST /api/eval/token` | The same as an assistant, for a fresh test user |
 

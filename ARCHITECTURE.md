@@ -1,10 +1,10 @@
 # Architecture
 
-One Next.js application, one Postgres database. **The foundation, the commerce backend and the MCP server exist today**; parts marked *planned* are the agreed design.
+One Next.js application, one Postgres database. **Everything here exists today** except the evals; parts marked *planned* are the agreed design.
 
 ```mermaid
 flowchart TD
-  U[Browser: Genie chat, cart] --> A["Genie agent /api/chat (planned)"]
+  U[Browser: Genie chat, cart] --> A["Genie agent /api/chat"]
   X[Claude, Cursor, hidden tests] --> M
   A -- same MCP tools --> M["MCP server /mcp"]
   U --> R["Commerce API /api/*"]
@@ -21,7 +21,7 @@ flowchart TD
 |---|---|---|
 | Presentation | `src/app` pages, components | server |
 | API | `src/app/api/*`, `/mcp` route: parse, authenticate, call a service, format | server |
-| AI orchestration *(planned)* | `src/server/agent`: reaches commerce only through MCP tools | MCP client |
+| AI orchestration | `src/server/agent`: reaches commerce only through MCP tools | MCP client |
 | MCP | `src/server/mcp`: tool schemas and thin handlers | domain |
 | Business logic | `src/server/domain` | db |
 | Dataset loading | `src/server/ingest`, `scripts/db-setup.ts` | domain, db |
@@ -139,6 +139,38 @@ flowchart LR
 
 It is **stateless**: any serverless instance can answer any request, and one definition serves the 2025 and 2026 protocol versions. How a profile applies to a request is shared with REST in `src/server/domain/identity/applied.ts`.
 
+## Genie
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant C as /api/chat
+  participant M as Gemini
+  participant T as MCP server
+  P->>C: "something spicy under 300"
+  C->>M: profile, cart, 8 tools (no place_order)
+  M->>T: search, add_to_cart, preview_order
+  T-->>P: preview card, drawn from the tool's answer
+  P->>C: "yes"
+  Note over C: Code checks: a preview just before, and a plain yes
+  C->>M: only one tool: place_order, without arguments
+  M->>T: place_order, with the id from the preview
+  T-->>P: order placed, live status
+```
+
+| File in `src/server/agent` | Job |
+|---|---|
+| `approval.ts` | Decides whether a message is a yes, and to which preview. No model involved |
+| `tools.ts` | Connects to our own MCP server in the same process, for one verified person |
+| `models.ts` | Several models that behave like one: the next takes over when one fails |
+| `genie.ts` | The instructions and the loop of at most 8 steps |
+
+**The model proposes, code decides.** The prompt asks Genie to wait for a yes, but nothing depends on it. Without a yes, `place_order` isn't in the list of tools. With one, it is the only tool, it takes no arguments, and the server fills in the confirmation the person saw.
+
+**When to ask and when to act** is the model's judgement, guided by the prompt: any dish, cuisine, taste, price or time is enough to search; "something nice" isn't, and gets one question.
+
+**The conversation is sent by the browser** and could be edited there. That gives nobody any power: a changed message can only affect its sender, and every rule is checked again by the tools, against the database.
+
 ## Data flow: one order
 
 1. The user types a request. Genie's model calls `search_restaurants` with structured filters.
@@ -165,8 +197,8 @@ There is no list of bad phrases, because attackers just reword. Instead, the att
 | tsx | Runs the setup script | Node can't resolve our `@/` imports by itself | Development only |
 | Zod 4 | Env, API and tool schemas | One schema gives validation, types and the MCP JSON Schema | Runtime cost, negligible here |
 | MCP TypeScript SDK v2 | `/mcp` | Stable, a fresh server per request, serves 2025-era clients too | Recent, so fewer examples; test with a real client early |
-| Vercel AI SDK *(planned)* | Genie | Streaming, tool loop, MCP client, swappable model | Another fast-moving API |
-| Gemini Flash or Groq *(planned)* | Genie's model | The brief suggests both; **our evals choose**, not opinion | Free-tier limits could interrupt an eval run |
+| Vercel AI SDK 7 | Genie | Streaming, tool loop, chat state, swappable model | A fast-moving API; we read the docs shipped inside the package |
+| Gemini, several models | Genie's model | The brief suggests both; **our evals choose**, not opinion | Free-tier limits could interrupt an eval run |
 | Own sessions | Login and MCP tokens | One token table serves both. `scrypt` for passwords, tokens stored hashed | Security code we must test ourselves |
 | Vitest | Tests | Fast, TypeScript-native | – |
 | `@vercel/functions` | Closes idle database connections before Vercel pauses an instance | Vercel's documented way; our own timers stop when the instance does | One small dependency that does nothing elsewhere |

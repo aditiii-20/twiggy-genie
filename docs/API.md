@@ -58,6 +58,7 @@ These use the website's session cookie. A bearer token gets `403 SESSION_REQUIRE
 | Endpoint | Body | Notes |
 |---|---|---|
 | `POST /api/auth/register` | `{email, password, city, address, diet, allergens, budget?, position?}` | Password: 10 characters or more. Also signs in |
+| `POST /api/auth/demo` | `{city, diet, allergens, budget?}` | A separate person without an email, for trying Genie |
 | `POST /api/auth/login` | `{email, password}` | |
 | `POST /api/auth/logout` | – | Ends the session on the server as well |
 | `GET`, `PATCH /api/me` | Any profile field | A new city needs a new address |
@@ -92,6 +93,10 @@ stateDiagram-v2
 
 Times are counted from placing the order. `ORDER_SIMULATION_SPEED` makes them pass faster for demos.
 
+## Genie
+
+`POST /api/chat` takes `{messages}` in the AI SDK's format and streams the reply. It accepts the session cookie or a bearer token, and allows 12 messages a minute and 150 a day per person.
+
 ## Errors
 
 | Code | Meaning |
@@ -99,6 +104,7 @@ Times are counted from placing the order. `ORDER_SIMULATION_SPEED` makes them pa
 | `INVALID_INPUT` (400) | `details` names each field |
 | `UNAUTHENTICATED`, `LOGIN_FAILED`, `JUDGE_KEY_REJECTED` (401) | Missing, expired or wrong credentials |
 | `CROSS_SITE_REQUEST` (403) | Another website tried to use the session |
+| `GENIE_UNAVAILABLE` (503) | No model key is set on this server |
 | `RATE_LIMITED` (429) | Wait for `Retry-After` seconds. Searches and menus allow 120 a minute |
 | `RESTAURANT_CLOSED` | `details.reason` says why |
 | `DISH_NOT_SAFE` | Conflicts with the diet or allergies, or the allergens are unknown |

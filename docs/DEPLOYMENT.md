@@ -10,6 +10,8 @@ Set these in Vercel for **Production only**, marked *Sensitive*. Preview deploym
 |---|---|---|
 | `DATABASE_URL` | Yes | Neon's **pooled** address (its host contains `-pooler`), ending in `?sslmode=verify-full` |
 | `JUDGE_KEY` | Only for judging mode | 32 or more random characters. Not set means judging mode doesn't exist |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | For Genie | A Gemini key, marked *Secret*. Without it the chat says it is unavailable |
+| `GENIE_MODELS` | No | Models in the order to try them |
 | `EVAL_HOURS_WAIVED_UNTIL` | For the judging period | The end of judging, for example `2027-01-15T23:59:00+05:30`. At most 31 days ahead. Lets test accounts order at any hour; see the [README](../README.md#the-judging-window) |
 | `ORDER_SIMULATION_SPEED` | No | 1 (default) to 60. Above 1 there is less time to cancel an order |
 
@@ -33,11 +35,11 @@ Don't set `NODE_ENV` or `VERCEL`: the platform does. A bad value doesn't crash t
 
    ```powershell
    $env:DATABASE_URL = (Read-Host "Direct Neon address") -replace "sslmode=require", "sslmode=verify-full"
-   npm run db:setup
+   npm.cmd run db:setup
    Remove-Item Env:DATABASE_URL
    ```
 
-   Check that the `Target:` line names Neon. It must end with `Loaded and verified 120 restaurants, 3000 dishes, 3133 allergen tags.`
+   Check that the `Target:` line names Neon. (`npm.cmd` because Windows may block the `npm` script.) It must end with `Loaded and verified 120 restaurants, 3000 dishes, 3133 allergen tags.`
 3. **Judge key:** `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))" | Set-Clipboard`. Keep it in a password manager.
 4. **GitHub:** push, and wait for CI to pass.
 5. **Vercel:** import the repository, add the variables **before** the first deploy, then deploy.
@@ -61,6 +63,8 @@ Don't set `NODE_ENV` or `VERCEL`: the platform does. A bad value doesn't crash t
 
 | Sign | Do |
 |---|---|
+| `ENOTFOUND` for a `neon.tech` address | Your network's DNS refuses it, as some mobile networks do. Use another network |
+| Genie says it is very busy | Every model failed. Look for `genie.model_failed` in the logs; `429` means the free quota is used up |
 | A bad release | Vercel → Deployments → promote the previous one |
 | `/api/health/ready` is `503` | Read `health.database_unavailable` in the logs |
 | Judging runs longer than planned | Set a later `EVAL_HOURS_WAIVED_UNTIL` and redeploy |
