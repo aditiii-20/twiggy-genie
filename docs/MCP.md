@@ -27,7 +27,7 @@ Every tool lists a JSON Schema for its input **and** its output. Unknown argumen
 { "min_spice": 3, "max_price": 300, "max_eta_minutes": 30 }
 // → structuredContent (shortened)
 { "total": 5,
-  "restaurants": [{ "restaurant_id": "R085", "name": "Sweet Corner 85", "taking_orders": true,
+  "restaurants": [{ "restaurant_id": "R085", "name": "Sweet Corner 85", "can_order_now": true, "taking_orders": true,
     "top_matches": [{ "dish_id": "D2114", "name": "Mysore Masala Dosa (Regular)", "price": 272, "spice_level": 4, "allergens": [], "eta_minutes": 18 }] }],
   "applied": { "diet": "veg", "avoided_allergens": ["peanut"] },
   "notices": [] }

@@ -1,6 +1,6 @@
 # Architecture
 
-One Next.js application, one Postgres database. **Everything here exists today** except the evals; parts marked *planned* are the agreed design.
+One Next.js application, one Postgres database. **Everything here exists today**; parts marked *planned* are the agreed design.
 
 ```mermaid
 flowchart TD
@@ -148,7 +148,7 @@ sequenceDiagram
   participant M as Gemini
   participant T as MCP server
   P->>C: "something spicy under 300"
-  C->>M: profile, cart, 8 tools (no place_order)
+  C->>M: profile, cart, what is on offer, 8 tools (no place_order)
   M->>T: search, add_to_cart, preview_order
   T-->>P: preview card, drawn from the tool's answer
   P->>C: "yes"

@@ -2,7 +2,7 @@
 
 Order food from any AI assistant, over MCP. Built for India AI Open 2026, Round 2.
 
-> **Live: https://twiggy-genie-chi-liart.vercel.app.** The backend, the MCP server and Genie, our own chat, are built. The evals are next; see the [roadmap](docs/ROADMAP.md).
+> **Live: https://twiggy-genie-chi-liart.vercel.app.** The backend, the MCP server and Genie, our own chat, are built and tested; see the [roadmap](docs/ROADMAP.md).
 
 ## Run it
 
@@ -27,6 +27,7 @@ To use a real Postgres, copy `.env.example` to `.env.local` and set `DATABASE_UR
 | `npm run db:generate` | Write a migration after changing `src/server/db/schema.ts` |
 | `npm test` | Unit and integration tests. Set `TEST_DATABASE_URL` to a Postgres server to run them there, which also tests real simultaneous requests |
 | `npm run lint` / `npm run typecheck` | Static checks |
+| `npm run evals` | Send the 40 sample requests to Genie and grade the results |
 | `npm run check:live -- <address>` | Check a running site from the outside, including one test order |
 | `npm run build` / `npm start` | Production build and server (`DATABASE_URL` is required) |
 
@@ -63,6 +64,20 @@ Open the site and choose **Try it now**: no sign-up needed. Genie finds food wit
 - **It keeps working when a model doesn't.** If one Gemini model is overloaded, slow or out of quota, the next one answers.
 
 How it works is in the [architecture](ARCHITECTURE.md#genie).
+
+## Evals
+
+The challenge's 40 sample requests, sent to Genie with the real model and graded by code from the real cart, the real orders and the raw dataset:
+
+| Measure | Result |
+|---|---|
+| Task success | **40 of 40** (26 of 40 before we fixed what the first run showed) |
+| Rule violations: diet, allergens, orders without a yes | **0**, in both runs |
+| Tool calls per request | 2.9 |
+| Time per answer | 5.0 s median, 14.5 s at the 95th percentile |
+| Cost per request | $0 on Gemini's free tier; at most $0.0061 at the paid price |
+
+One try per request, and we improved Genie after reading them, so expect a little less on new ones. [All results](evals/RESULTS.md) · [How it works, what failed and what we changed](evals/README.md) · Run it: `npm run evals`
 
 ## Accounts and access
 

@@ -206,3 +206,17 @@ This relaxes an earlier decision, "no public bypass", on purpose: that endpoint 
 - The preview card said "Pay on delivery". Nobody had decided that. Removed.
 
 **Tested against a model that misbehaves.** The tests use a scripted model that tries to order without a yes, order in the same breath as the preview, order somebody else's cart, and drop an allergy. None of it works.
+
+## Milestone 5: evals, 2026-12-24
+
+The story of the runs, and what failed, is in [evals/README.md](../evals/README.md).
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| Grade by code, from the server's state | Ask a second model to judge | Repeatable, free, and it can't be charmed by a confident answer |
+| Grade against the raw data files | Against our own database or rules | A mistake in our rules would otherwise pass its own exam |
+| All 40 requests | The 25 the brief asks for | The other 15 cost ten minutes |
+| Tell Genie what is on offer | A stricter prompt; another search tool | It already had the instruction and the tool. It lacked the fact |
+| Publish the lower score too | Only the final one | The first grader was wrong, and that is the useful part |
+
+**A trap we fell into:** a high score. It took reading the passing conversations to see that the grader had a hole.
