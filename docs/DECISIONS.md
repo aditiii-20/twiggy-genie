@@ -123,3 +123,27 @@ Checked over a network connection (PGlite behind a Postgres socket): eight paral
 - No email service, so no address verification and no password reset.
 - Signing up with a taken email says so. The limit of 10 sign-ups an hour per address slows down anyone collecting them.
 - Ten wrong passwords lock that email's login for up to 10 minutes, so a stranger could annoy someone that way. Existing sessions keep working.
+
+## Milestone 3: MCP server, 2026-12-24
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| Official SDK v2, `createMcpHandler` | SDK 1.x, or writing the protocol ourselves | Works with our `fetch`-style routes directly, and serves old and new clients from one definition |
+| Stateless, a new server per request | Sessions in memory | Serverless instances share no memory. It also means one person's server object can't be reused for another |
+| Tools call the domain services | Tools call our REST API over HTTP | Same rules either way, with one less network hop and one less login |
+| Descriptions never returned | Return them, marked as untrusted | A mark is only a request to the model |
+| Our own argument check, after the SDK's | The SDK's check | The SDK answers in free text. Now every tool error is JSON with a code |
+| Error details as text, not structured content | Structured errors | Some clients reject a reply whose structured content doesn't match the output schema, and would lose the message |
+| `snake_case` for arguments and answers | camelCase, as in REST | It matches the brief's tool names and dataset fields, which models see first |
+| Search returns the 3 best dishes per restaurant | Restaurants only | Saves the assistant a `get_menu` call for each restaurant |
+| No OAuth | An OAuth server | The brief asks for a bearer token per user, and three days remain |
+
+**Problems found**
+
+- The SDK sends an unexpected error's own message to the client. A database error would have shown its host name. Every tool now catches errors first, and a test checks it.
+- MCP Inspector warned that a nullable address was written in a form some assistants reject. Rewritten, with a test.
+- One planted fault was caught by the wrong test, because the fault itself was broken. It was planted again properly.
+
+**Tested with real clients:** the official v2 client in both protocol versions (in the test suite), and by hand against a production build, SDK 1.32 and MCP Inspector 2.20.
+
+**Tested by breaking it.** Seven faults: the first user reused for everyone, internal errors shown, origin ignored, unknown arguments accepted, a request replacing the profile's allergies, high-value orders confirmed automatically, and descriptions exposed. All seven were caught.

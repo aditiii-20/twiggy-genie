@@ -1,12 +1,12 @@
 # Architecture
 
-One Next.js application, one Postgres database. **The foundation and the whole commerce backend exist today**; parts marked *planned* are the agreed design.
+One Next.js application, one Postgres database. **The foundation, the commerce backend and the MCP server exist today**; parts marked *planned* are the agreed design.
 
 ```mermaid
 flowchart TD
   U[Browser: Genie chat, cart] --> A["Genie agent /api/chat (planned)"]
   X[Claude, Cursor, hidden tests] --> M
-  A -- same MCP tools --> M["MCP server /mcp (planned)"]
+  A -- same MCP tools --> M["MCP server /mcp"]
   U --> R["Commerce API /api/*"]
   M --> D["Domain services: every rule lives here"]
   R --> D
@@ -22,7 +22,7 @@ flowchart TD
 | Presentation | `src/app` pages, components | server |
 | API | `src/app/api/*`, `/mcp` route: parse, authenticate, call a service, format | server |
 | AI orchestration *(planned)* | `src/server/agent`: reaches commerce only through MCP tools | MCP client |
-| MCP *(planned)* | `src/server/mcp`: tool schemas and thin handlers | domain |
+| MCP | `src/server/mcp`: tool schemas and thin handlers | domain |
 | Business logic | `src/server/domain` | db |
 | Dataset loading | `src/server/ingest`, `scripts/db-setup.ts` | domain, db |
 | HTTP parsing and errors | `src/server/http` | domain |
@@ -119,7 +119,27 @@ Session cookies and bearer tokens share a table but can't replace each other. Th
 
 Rate limits are counted in Postgres with one atomic statement, because serverless instances share no memory. On Vercel the address comes from the platform's own header; elsewhere all callers share one count, since anyone could forge that header.
 
-## Data flow: one order *(MCP steps planned)*
+## MCP server
+
+```mermaid
+flowchart LR
+  C[MCP client] -->|"POST /mcp + bearer token"| E["endpoint.ts<br/>origin, token, size"]
+  E -->|"one verified Diner"| S["new McpServer<br/>per request"]
+  S --> T["tool.ts<br/>validate, run, check output, log"]
+  T --> F["tools.ts<br/>9 thin tools"]
+  F --> D["Domain services<br/>shared with REST"]
+```
+
+| File | Job |
+|---|---|
+| `endpoint.ts` | Checks the origin and the token before the SDK sees the request |
+| `tool.ts` | What every tool shares: validation, one error shape, dropping unlisted fields, logging |
+| `schemas.ts` | Field descriptions the model reads, and output shapes |
+| `tools.ts` | Turns arguments into a service call. No rule is decided here |
+
+It is **stateless**: any serverless instance can answer any request, and one definition serves the 2025 and 2026 protocol versions. How a profile applies to a request is shared with REST in `src/server/domain/identity/applied.ts`.
+
+## Data flow: one order
 
 1. The user types a request. Genie's model calls `search_restaurants` with structured filters.
 2. The MCP route turns the bearer token into a user id. The model never supplies a user id.
@@ -129,9 +149,9 @@ Rate limits are counted in Postgres with one atomic statement, because serverles
 6. The user says yes. `place_order` checks availability again, as the restaurant may have closed, and turns the confirmation into an order **in the same transaction**. A changed cart, an expired id or another user's id fails. A second use returns the first order.
 7. Status is computed from the order's age, so tracking needs no background worker.
 
-## Prompt injection *(planned)*
+## Prompt injection
 
-There is no list of bad phrases, because attackers just reword. Instead, the attack has nothing to grab: the address comes only from the profile, ordering needs a confirmation, and descriptions are returned in a field marked as untrusted. One limit to be honest about: code can't stop an external assistant from *repeating* a lie found in a description, so search results leave descriptions out.
+There is no list of bad phrases, because attackers just reword. Instead, the attack has nothing to grab: the address comes only from the profile, ordering needs a confirmation, and no tool or endpoint ever returns a description. That last part matters because code couldn't stop an external assistant from *repeating* a lie it had read there.
 
 ## Technology
 
@@ -144,7 +164,7 @@ There is no list of bad phrases, because attackers just reword. Instead, the att
 | Drizzle, drizzle-kit | Data access, migrations | Typed, close to SQL, small. Prisma is heavier for this size | Its error messages can include parameters; our logger strips them |
 | tsx | Runs the setup script | Node can't resolve our `@/` imports by itself | Development only |
 | Zod 4 | Env, API and tool schemas | One schema gives validation, types and the MCP JSON Schema | Runtime cost, negligible here |
-| MCP TypeScript SDK v2 *(planned)* | `/mcp` | Stable, a fresh server per request, serves 2025-era clients too | Recent, so fewer examples; test with a real client early |
+| MCP TypeScript SDK v2 | `/mcp` | Stable, a fresh server per request, serves 2025-era clients too | Recent, so fewer examples; test with a real client early |
 | Vercel AI SDK *(planned)* | Genie | Streaming, tool loop, MCP client, swappable model | Another fast-moving API |
 | Gemini Flash or Groq *(planned)* | Genie's model | The brief suggests both; **our evals choose**, not opinion | Free-tier limits could interrupt an eval run |
 | Own sessions | Login and MCP tokens | One token table serves both. `scrypt` for passwords, tokens stored hashed | Security code we must test ourselves |

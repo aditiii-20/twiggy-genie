@@ -2,7 +2,7 @@
 
 Order food from any AI assistant, over MCP. Built for India AI Open 2026, Round 2.
 
-> **Status: the commerce backend is ready.** Accounts, safe search, carts, ordering, tracking and cancelling work over a REST API. There is no website yet, and the MCP server and the Genie chat are not built; see the [roadmap](docs/ROADMAP.md).
+> **Status: the commerce backend and the MCP server are ready.** An AI assistant can search, fill a cart, order, track and cancel. There is no website yet, and the Genie chat is not built; see the [roadmap](docs/ROADMAP.md).
 
 ## Run it
 
@@ -26,6 +26,30 @@ To use a real Postgres, copy `.env.example` to `.env.local` and set `DATABASE_UR
 | `npm test` | Unit and integration tests. Set `TEST_DATABASE_URL` to a Postgres server to run them there, which also tests real simultaneous requests |
 | `npm run lint` / `npm run typecheck` | Static checks |
 | `npm run build` / `npm start` | Production build and server (`DATABASE_URL` is required) |
+
+## Connect an AI assistant (MCP)
+
+The MCP server is at `/mcp`, over Streamable HTTP. Every request needs a person's own bearer token.
+
+**1. Get a test token.** This creates a fresh user with this profile. The token lasts 24 hours.
+
+```bash
+curl -X POST http://localhost:3000/api/eval/token -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+# {"token":"twg_…"}
+```
+
+**2. Connect a client.**
+
+| Client | How |
+|---|---|
+| MCP Inspector | `npx @modelcontextprotocol/inspector`, then transport "Streamable HTTP", the URL, and an `Authorization` header with `Bearer twg_…` |
+| Claude Code | `claude mcp add --transport http twiggy http://localhost:3000/mcp --header "Authorization: Bearer twg_…"` |
+| Cursor | In `mcp.json`: `{"mcpServers":{"twiggy":{"url":"http://localhost:3000/mcp","headers":{"Authorization":"Bearer twg_…"}}}}` |
+
+**3. Ask for food:** "something spicy under 300 that arrives in 30 minutes".
+
+Restaurants are closed from 02:00 to 10:00 India time, and searches say so. The tools, examples and errors are in [docs/MCP.md](docs/MCP.md).
 
 ## Accounts and access
 
@@ -89,7 +113,8 @@ The organisers have not given us a judging credential, and we have not invented 
 
 - [Requirements](docs/REQUIREMENTS.md): what the brief asks for, edge cases, our assumptions
 - [Architecture](ARCHITECTURE.md): design, data flow, technology choices, risks
-- [API](docs/API.md): the endpoints
+- [MCP server](docs/MCP.md): tools, examples, errors, security
+- [REST API](docs/API.md): the endpoints
 - [Decisions](docs/DECISIONS.md): why, what else was considered, what went wrong
 - [Roadmap](docs/ROADMAP.md): milestones and what "done" means for each
 
