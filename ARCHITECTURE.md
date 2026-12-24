@@ -49,9 +49,10 @@ erDiagram
   }
   restaurants {
     text id PK "R001, as in the dataset"
-    time opens_at "India time"
+    time opens_at "local time"
     time closes_at "before opens_at = crosses midnight"
     bool is_open
+    int[] closed_days "empty: not in the dataset"
     text untrusted_description "never shown in search"
   }
 ```
@@ -63,14 +64,16 @@ erDiagram
 
 `isSafeFor` in `src/server/domain/catalog/safety.ts` is the only definition of "this person may eat this dish". Search and menus use it as a SQL condition; `add_to_cart` will too.
 
+`closedReason` in `src/server/domain/catalog/availability.ts` is the only definition of "this restaurant can take an order now": marked open, **and** inside its own hours, in its city's time zone, on a day it opens. After midnight, an 18:00–02:00 restaurant is still on the previous day's shift. Search, menus and the ordering guard `requireTakingOrders` all use it.
+
 ## Data flow: one order *(planned)*
 
 1. The user types a request. Genie's model calls `search_restaurants` with structured filters.
 2. The MCP route turns the bearer token into a user id. The model never supplies a user id.
 3. The service adds that user's diet and allergens to the query, so unsafe dishes aren't returned.
 4. `add_to_cart` checks the same rules again: an id can be guessed or remembered.
-5. `preview_order` re-reads prices and opening status, then stores a confirmation: user, cart hash, total, expiry.
-6. The user says yes. `place_order` consumes the confirmation **in the same transaction** that creates the order. A changed cart, an expired id, a second use or another user's id all fail.
+5. `preview_order` calls `requireTakingOrders`, re-reads prices, then stores a confirmation: user, cart hash, total, expiry.
+6. The user says yes. `place_order` checks availability again, as the restaurant may have closed, and consumes the confirmation **in the same transaction** that creates the order. A changed cart, an expired id, a second use or another user's id all fail.
 7. Status is computed from the order's age, so tracking needs no background worker.
 
 ## Prompt injection *(planned)*

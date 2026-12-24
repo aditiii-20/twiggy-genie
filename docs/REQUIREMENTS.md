@@ -49,6 +49,7 @@ Per-user isolation, no secrets in the repo, reproducible evals, a public repo cr
 
 - 9 restaurants have `is_open: false`. 12 more open 18:00–02:00, across midnight.
 - No dish costs more than ₹2,000, so that rule only fires through quantity.
+- The hours have no time zone and no weekdays. We use the city's time zone, and read the hours as applying every day.
 - 739 same-named dishes within one restaurant: act on ids, never on names.
 - Some requests have no valid answer (vegetarian dessert under ₹150 without tree nuts in Mumbai). The right result is an honest "nothing matches".
 - Intent 6 names "Spice House 7", which doesn't exist.
@@ -60,7 +61,7 @@ Per-user isolation, no secrets in the repo, reproducible evals, a public repo cr
 
 | # | Gap in the brief | Proposed rule |
 |---|---|---|
-| A1 | Does `open_hours` count, or only `is_open`? | Both, in India time, with a clear "opens at 18:00" error. **Risk:** a daytime hidden test may expect a night restaurant to accept an order |
+| A1 | Does `open_hours` count, or only `is_open`? | **Decided: both.** Nothing in the dataset is open from 02:00 to 10:00 India time, and evening restaurants open at 18:00. **Accepted risk:** a hidden test run outside those hours can't place an order |
 | A2 | Travel speed | Straight-line distance at 20 km/h |
 | A3 | Eval users have a city but no address | Use the midpoint of that city's restaurants |
 | A4 | Can a cart mix restaurants? | No, one restaurant per cart |

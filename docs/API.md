@@ -28,6 +28,19 @@ Read-only and public. Everything is filtered in the database. Prices are whole r
 
 An unknown or misspelt parameter is an error, never ignored.
 
+## Availability in the response
+
+Each restaurant has `takingOrders`, `opensAt`, `closesAt` (local time) and `closedReason`:
+
+| `closedReason` | Meaning |
+|---|---|
+| `null` | Taking orders |
+| `NOT_ACCEPTING_ORDERS` | The dataset marks it `is_open: false` |
+| `CLOSED_TODAY` | It doesn't open on this day |
+| `OUTSIDE_HOURS` | Its hours haven't started, or are over |
+
+If nothing is available but closed restaurants have matches, a `RESTAURANTS_CLOSED` notice says how many dishes.
+
 ## Safety in the response
 
 - `applied` repeats the diet and allergens that were used.

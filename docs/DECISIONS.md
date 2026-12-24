@@ -53,3 +53,22 @@ Checked over a network connection (PGlite behind a Postgres socket): eight paral
 
 - `drizzle-kit` depends on an old `esbuild` with a published advisory. An npm `override` moves it to a fixed version; `npm audit` reports nothing.
 - A test assumed Pune sells paneer biryani. It doesn't, which is how the city and cuisine gap was found.
+
+## Restaurant availability, 2026-12-24
+
+**Decision:** a restaurant takes orders only if `is_open` is true and the time is inside its own hours. We considered `is_open` alone, because every restaurant is closed from 02:00 to 10:00 and a hidden test run then can't order. The hours are part of the data we were given, so ignoring them would accept orders nobody can cook.
+
+| Choice | Why |
+|---|---|
+| Time zone on the city, applied by Postgres | Correct wherever the server runs, including daylight saving. A city without a known zone stops the load |
+| `closed_days`, empty by default | The dataset has no closing days and we don't invent any. Reloading the dataset leaves this column alone |
+| Closed days follow the shift, not the calendar | At 01:00 on Tuesday, an evening restaurant is still serving Monday's shift |
+| A reason, not just yes or no | The agent can say "opens at 18:00" |
+| `requireTakingOrders` exists before ordering does | Preview and place can't end up with their own versions |
+
+**Tested:** all 120 restaurants, on and one second before every half hour of a week, in three time zones, against a second implementation built on JavaScript's `Intl`. One of the weeks has a daylight-saving change.
+
+**Problems found**
+
+- The generated migration added a required column with no value, which fails on a database that already has cities. Edited by hand, then run on a loaded database.
+- The first load after the change was rolled back: the read-back check saw `closed_days` as a difference from the dataset. The check was right to stop; the reader now compares only the dataset's own fields.
