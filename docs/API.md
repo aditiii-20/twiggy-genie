@@ -99,7 +99,7 @@ Times are counted from placing the order. `ORDER_SIMULATION_SPEED` makes them pa
 | `INVALID_INPUT` (400) | `details` names each field |
 | `UNAUTHENTICATED`, `LOGIN_FAILED`, `JUDGE_KEY_REJECTED` (401) | Missing, expired or wrong credentials |
 | `CROSS_SITE_REQUEST` (403) | Another website tried to use the session |
-| `RATE_LIMITED` (429) | Wait for `Retry-After` seconds |
+| `RATE_LIMITED` (429) | Wait for `Retry-After` seconds. Searches and menus allow 120 a minute |
 | `RESTAURANT_CLOSED` | `details.reason` says why |
 | `DISH_NOT_SAFE` | Conflicts with the diet or allergies, or the allergens are unknown |
 | `CART_HAS_OTHER_RESTAURANT` | Send `replaceCart: true` to start again |

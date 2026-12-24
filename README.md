@@ -25,6 +25,7 @@ To use a real Postgres, copy `.env.example` to `.env.local` and set `DATABASE_UR
 | `npm run db:generate` | Write a migration after changing `src/server/db/schema.ts` |
 | `npm test` | Unit and integration tests. Set `TEST_DATABASE_URL` to a Postgres server to run them there, which also tests real simultaneous requests |
 | `npm run lint` / `npm run typecheck` | Static checks |
+| `npm run check:live -- <address>` | Check a running site from the outside, including one test order |
 | `npm run build` / `npm start` | Production build and server (`DATABASE_URL` is required) |
 
 ## Connect an AI assistant (MCP)
@@ -115,6 +116,7 @@ The organisers have not given us a judging credential, and we have not invented 
 - [Architecture](ARCHITECTURE.md): design, data flow, technology choices, risks
 - [MCP server](docs/MCP.md): tools, examples, errors, security
 - [REST API](docs/API.md): the endpoints
+- [Deployment](docs/DEPLOYMENT.md): settings, first release, migrations, recovery
 - [Decisions](docs/DECISIONS.md): why, what else was considered, what went wrong
 - [Roadmap](docs/ROADMAP.md): milestones and what "done" means for each
 

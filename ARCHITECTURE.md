@@ -169,6 +169,7 @@ There is no list of bad phrases, because attackers just reword. Instead, the att
 | Gemini Flash or Groq *(planned)* | Genie's model | The brief suggests both; **our evals choose**, not opinion | Free-tier limits could interrupt an eval run |
 | Own sessions | Login and MCP tokens | One token table serves both. `scrypt` for passwords, tokens stored hashed | Security code we must test ourselves |
 | Vitest | Tests | Fast, TypeScript-native | – |
+| `@vercel/functions` | Closes idle database connections before Vercel pauses an instance | Vercel's documented way; our own timers stop when the instance does | One small dependency that does nothing elsewhere |
 | Vercel, JSON logs, `/ready` | Hosting and monitoring | Enough for this scale; no monitoring vendor needed | Short log retention |
 
 **Left out on purpose**

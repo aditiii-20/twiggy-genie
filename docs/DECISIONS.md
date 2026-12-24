@@ -147,3 +147,23 @@ Checked over a network connection (PGlite behind a Postgres socket): eight paral
 **Tested with real clients:** the official v2 client in both protocol versions (in the test suite), and by hand against a production build, SDK 1.32 and MCP Inspector 2.20.
 
 **Tested by breaking it.** Seven faults: the first user reused for everyone, internal errors shown, origin ignored, unknown arguments accepted, a request replacing the profile's allergies, high-value orders confirmed automatically, and descriptions exposed. All seven were caught.
+
+## Production audit, 2026-12-24
+
+Tested as it will run: a production build with Vercel's flag, two instances, and PostgreSQL 18 over TLS.
+
+| Found | Changed |
+|---|---|
+| Neon has no region in India, and Vercel would have put us in Washington | `vercel.json` puts the site in Singapore, beside the database |
+| Idle connections aren't closed when Vercel pauses an instance | `attachDatabasePool`, and a 5-second idle limit |
+| `/mcp` and searches had no rate limit | 120 a minute per person, or per address when signed out |
+| No Content-Security-Policy | Added, with a Permissions-Policy |
+| The caller's address was read from a header Vercel's docs don't promise to protect | Reads `x-forwarded-for`, which they say is overwritten |
+| `db:setup` didn't say which database it was changing | Prints the host first |
+| CI used PostgreSQL 17 and Node 22; production will use 18 and 26 | CI tests 18, and both Node versions |
+
+**Migrations:** databases were created by two older commits, one with 200 users and orders, and then upgraded. Every row was unchanged, and the schema was identical to a new one. A migration made to fail half way left no trace.
+
+**A wrong guess, kept for the record:** one test took 62 seconds on a real server. We blamed the distance to the database and ran its queries together; nothing changed. Measuring showed 2 ms per query: the test itself was building 240,000 date formatters.
+
+**Accepted:** a request at the very moment the database restarts can fail once. Retrying automatically could repeat a write that had worked, and every important call is already safe to repeat.

@@ -63,6 +63,7 @@ The codes are the same as in the [REST API](API.md#errors), plus `INTERNAL`: som
 | 403 | Sent by a web page on another site |
 | 405 | `GET` or `DELETE`: there are no sessions or standalone streams |
 | 400, 413, 415 | Not JSON-RPC, over 64 KB, or not `application/json` |
+| 429 | More than 120 messages a minute from one person. Wait for `Retry-After` |
 | 503 | The database can't be reached. Try again after `Retry-After` seconds |
 
 ## Security
