@@ -2,7 +2,7 @@
 
 Order food from any AI assistant, over MCP. Built for India AI Open 2026, Round 2.
 
-> **Status: catalogue and core ordering ready.** Safe search, order preview and order placing work over a REST API. Sign-up, carts, order tracking, the MCP server and the Genie chat are not built yet; see the [roadmap](docs/ROADMAP.md).
+> **Status: the commerce backend is ready.** Accounts, safe search, carts, ordering, tracking and cancelling work over a REST API. There is no website yet, and the MCP server and the Genie chat are not built; see the [roadmap](docs/ROADMAP.md).
 
 ## Run it
 
@@ -23,9 +23,19 @@ To use a real Postgres, copy `.env.example` to `.env.local` and set `DATABASE_UR
 | `npm run dev` | Development server |
 | `npm run db:setup` | Apply migrations, then validate, load and verify the dataset |
 | `npm run db:generate` | Write a migration after changing `src/server/db/schema.ts` |
-| `npm test` | Unit and integration tests |
+| `npm test` | Unit and integration tests. Set `TEST_DATABASE_URL` to a Postgres server to run them there, which also tests real simultaneous requests |
 | `npm run lint` / `npm run typecheck` | Static checks |
 | `npm run build` / `npm start` | Production build and server (`DATABASE_URL` is required) |
+
+## Accounts and access
+
+| Who | How they sign in | What they can do |
+|---|---|---|
+| A person on the website | Email and password, then an `HttpOnly` cookie for 7 days | Everything, for their own account |
+| Their AI assistant | A token they create, valid for 30 days, which they can revoke | Search, cart and orders. **Not** the profile: a tricked assistant can't change the address or remove an allergy |
+| The challenge's tests | `POST /api/eval/token` | The same as an assistant, for a fresh test user |
+
+Passwords are stored as salted `scrypt` hashes and tokens as SHA-256 hashes. Sign-up, login and `/api/eval/token` are rate limited.
 
 ## Customer mode and judging mode
 
@@ -56,7 +66,17 @@ curl -X POST "$URL/api/eval/token" -H "X-Judge-Key: $JUDGE_KEY" -H "Content-Type
 
 - **Without the header**, the endpoint behaves exactly as the brief describes and returns an ordinary customer token. Opening hours then apply, so an automated test that doesn't send the key can't order while restaurants are closed.
 - **With a wrong key**, it returns `401` and no token.
+- **Rate limit:** 60 tokens per 10 minutes for each internet address without the key, 300 with it. The two are counted apart, so nobody can use up the judges' allowance.
 - **To end judging access**, change or remove `JUDGE_KEY` and restart or redeploy. Judging tokens already issued stop working. Otherwise they last 24 hours.
+
+### What we assume about judging
+
+The organisers have not given us a judging credential, and we have not invented one on their behalf.
+
+- `JUDGE_KEY` and the `X-Judge-Key` header are **our own** mechanism. The brief doesn't mention them. We generate the key and would have to give it to the judges ourselves.
+- We assume the automated tests call `/api/eval/token` exactly as the brief shows, with no key. They get customer rules, so **between 02:00 and 10:00 India time they can't place an order**.
+- We assume each of the 15 tasks needs about one token, which is far below the limit of 60.
+- If the organisers provide a credential or tell us when the tests run, this section and `JUDGE_KEY` are what to revisit.
 
 ## Health
 

@@ -1,13 +1,13 @@
 # Architecture
 
-One Next.js application, one Postgres database. **The foundation, the catalogue, tokens and core ordering exist today**; parts marked *planned* are the agreed design.
+One Next.js application, one Postgres database. **The foundation and the whole commerce backend exist today**; parts marked *planned* are the agreed design.
 
 ```mermaid
 flowchart TD
   U[Browser: Genie chat, cart] --> A["Genie agent /api/chat (planned)"]
   X[Claude, Cursor, hidden tests] --> M
   A -- same MCP tools --> M["MCP server /mcp (planned)"]
-  U --> R["Commerce API /api/* (catalogue built)"]
+  U --> R["Commerce API /api/*"]
   M --> D["Domain services: every rule lives here"]
   R --> D
   D --> P[(Postgres)]
@@ -62,13 +62,16 @@ erDiagram
 - **Allergens** are rows with foreign keys, not free text: a misspelt allergen can't be stored.
 - **Unknown is not "none".** `allergens_declared` defaults to false, and such a dish is hidden from anyone with an allergy.
 
-`isSafeFor` in `src/server/domain/catalog/safety.ts` is the only definition of "this person may eat this dish". Search and menus use it as a SQL condition; `add_to_cart` will too.
+`isSafeFor` in `src/server/domain/catalog/safety.ts` is the only definition of "this person may eat this dish". Search and menus use it as a SQL condition; the cart and ordering do too.
 
 `closedReason` in `src/server/domain/catalog/availability.ts` is the only definition of "this restaurant can take an order now": marked open, **and** inside its own hours, in its city's time zone, on a day it opens. After midnight, an 18:00–02:00 restaurant is still on the previous day's shift. Search, menus and the ordering guard `requireTakingOrders` all use it.
 
 ```mermaid
 erDiagram
   users ||--o{ access_tokens : "signs in with"
+  users ||--o| carts : "fills"
+  carts ||--o{ cart_items : "holds"
+  dishes ||--o{ cart_items : "is"
   users ||--o{ confirmations : "was shown"
   users ||--o{ orders : "placed"
   confirmations ||--o| orders : "becomes at most one"
@@ -77,11 +80,14 @@ erDiagram
   dishes ||--o{ order_items : "is"
   access_tokens {
     text token_hash PK "never the token"
+    enum kind "session, assistant, eval"
     text judge_key_hash "only on judging tokens"
   }
   orders {
     bool is_test "placed with judging access"
     text waived_closure "null for every customer order"
+    time accepted_at "and every later step, fixed at the start"
+    time cancelled_at "only before preparing"
   }
 ```
 
@@ -91,14 +97,36 @@ A verified token becomes a `Diner` (`src/server/domain/identity/access.ts`), whi
 
 There are three layers, so one mistake isn't enough: the key check, the check on every request that the key is still current, and a database constraint that refuses a customer's order with waived hours.
 
-## Data flow: one order *(steps 5 and 6 built; carts, MCP and tracking planned)*
+## Placing an order exactly once
+
+`placeOrder` runs in one transaction:
+
+1. **Lock the person's cart row.** Cart changes and orders for one person take turns from here. It is always the first lock, so there are no deadlocks.
+2. If this confirmation already became an order, return that order. The confirmation id is the idempotency key.
+3. Compare the cart and the address with what was confirmed.
+4. Run `checkOrder` again: opening hours, diet, allergens, menu, city and prices.
+5. Save the order and its dishes, and empty the cart.
+
+Emptying the cart matters: a user who previewed twice holds two valid confirmations, and only the first can order. If anything fails, nothing is saved and the same call can be repeated. A unique constraint on the confirmation id backs this up.
+
+## Order status
+
+There is no background job. The simulator writes the time of every step when the order is placed, and status is read from those times and the clock. It can't get stuck or go backwards. Cancelling is one conditional update that includes the deadline, so it can't race with it.
+
+## Sessions and tokens
+
+Session cookies and bearer tokens share a table but can't replace each other. That keeps one boundary firm: an AI assistant can order, and can't edit the profile the safety rules depend on. Cookies are `SameSite=Lax`, and a request that changes something must also come from our own origin.
+
+Rate limits are counted in Postgres with one atomic statement, because serverless instances share no memory. On Vercel the address comes from the platform's own header; elsewhere all callers share one count, since anyone could forge that header.
+
+## Data flow: one order *(MCP steps planned)*
 
 1. The user types a request. Genie's model calls `search_restaurants` with structured filters.
 2. The MCP route turns the bearer token into a user id. The model never supplies a user id.
 3. The service adds that user's diet and allergens to the query, so unsafe dishes aren't returned.
 4. `add_to_cart` checks the same rules again: an id can be guessed or remembered.
 5. `preview_order` calls `requireTakingOrders`, re-reads prices, then stores a confirmation: user, cart hash, total, expiry.
-6. The user says yes. `place_order` checks availability again, as the restaurant may have closed, and consumes the confirmation **in the same transaction** that creates the order. A changed cart, an expired id, a second use or another user's id all fail.
+6. The user says yes. `place_order` checks availability again, as the restaurant may have closed, and turns the confirmation into an order **in the same transaction**. A changed cart, an expired id or another user's id fails. A second use returns the first order.
 7. Status is computed from the order's age, so tracking needs no background worker.
 
 ## Prompt injection *(planned)*
@@ -119,7 +147,7 @@ There is no list of bad phrases, because attackers just reword. Instead, the att
 | MCP TypeScript SDK v2 *(planned)* | `/mcp` | Stable, a fresh server per request, serves 2025-era clients too | Recent, so fewer examples; test with a real client early |
 | Vercel AI SDK *(planned)* | Genie | Streaming, tool loop, MCP client, swappable model | Another fast-moving API |
 | Gemini Flash or Groq *(planned)* | Genie's model | The brief suggests both; **our evals choose**, not opinion | Free-tier limits could interrupt an eval run |
-| Own sessions *(planned)* | Login and MCP tokens | One token table serves both. `scrypt` for passwords, tokens stored hashed | Security code we must test ourselves |
+| Own sessions | Login and MCP tokens | One token table serves both. `scrypt` for passwords, tokens stored hashed | Security code we must test ourselves |
 | Vitest | Tests | Fast, TypeScript-native | – |
 | Vercel, JSON logs, `/ready` | Hosting and monitoring | Enough for this scale; no monitoring vendor needed | Short log retention |
 
@@ -137,6 +165,6 @@ There is no list of bad phrases, because attackers just reword. Instead, the att
 | A real MCP client rejects our server | Connect a real client the day the first tool exists |
 | Free-tier rate limits during evals or judging | Provider behind one setting; evals that can resume |
 | Cold start slows the first hidden test | Measure it on the live site |
-| `/api/eval/token` is public by contract | Expiring tokens and a rate limit loose enough for the tests |
-| Two `place_order` calls race | Consume the confirmation with one conditional update; test it concurrently |
+| `/api/eval/token` is public by contract | 24-hour tokens and a limit per address. A flood from many addresses could still create many users |
+| Two `place_order` calls race | Solved with a lock, and tested on a real Postgres |
 | Four days to the deadline | Mandatory first, deploy early, bonus last |

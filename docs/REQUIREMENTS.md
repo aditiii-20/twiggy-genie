@@ -61,11 +61,12 @@ Per-user isolation, no secrets in the repo, reproducible evals, a public repo cr
 
 | # | Gap in the brief | Proposed rule |
 |---|---|---|
-| A1 | Does `open_hours` count, or only `is_open`? | **Decided: both.** Nothing in the dataset is open from 02:00 to 10:00 India time, and evening restaurants open at 18:00. Judging mode waives the hours for holders of a secret key. **Open question for the organisers:** the brief's automated tests send no key, so when do they run, and can they send a header? |
+| A1 | Does `open_hours` count, or only `is_open`? | **Decided: both.** Nothing in the dataset is open from 02:00 to 10:00 India time, and evening restaurants open at 18:00. Judging mode waives the hours for holders of a secret key. **Open question for the organisers:** the brief's automated tests send no key, so when do they run, and can they send a header? We build on without an answer; see the README for what we assume |
 | A2 | Travel speed | Straight-line distance at 20 km/h |
 | A3 | Eval users have a city but no address | Use the midpoint of that city's restaurants |
 | A4 | Can a cart mix restaurants? | No, one restaurant per cart |
-| A5 | Cancel until when? | Until the restaurant starts PREPARING |
+| A5 | Cancel until when? | Until the restaurant starts PREPARING, 2 minutes after placing |
+| A8 | What should a repeated `place_order` do? | Return the same order, marked `alreadyPlaced`. A test that expects an error on the second call would disagree; both ways avoid a duplicate |
 | A6 | How does "ask again above ₹2,000" work over MCP? | The first `place_order` returns a typed "confirm high value" error; a repeat with an explicit flag succeeds |
 | A7 | Is the profile budget a hard limit? | No: warn in the preview. An amount in the request itself ("under 300") is a hard search filter |
 

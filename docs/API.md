@@ -51,24 +51,59 @@ If nothing is available but closed restaurants have matches, a `RESTAURANTS_CLOS
 
 Errors look like `{"error": {"code": "UNKNOWN_CITY", "message": "…", "details": {"available": ["Bengaluru", "…"]}}}`.
 
-## Tokens and orders
+## Accounts
 
-All bodies are JSON. Orders need a token.
+These use the website's session cookie. A bearer token gets `403 SESSION_REQUIRED` for anything under `/api/me`.
 
-| Endpoint | Body | Returns |
+| Endpoint | Body | Notes |
 |---|---|---|
-| `POST /api/eval/token` | `{diet, allergens, city, budget}` | `{token}` for a fresh user, valid for 24 hours. For `X-Judge-Key`, see the [README](../README.md#customer-mode-and-judging-mode) |
-| `POST /api/orders/preview` | `{restaurantId, items: [{dishId, quantity}]}` | Lines, total, ETA and a `confirmationId`, valid for 10 minutes |
-| `POST /api/orders` | `{confirmationId, highValueConfirmed?}` | The order |
+| `POST /api/auth/register` | `{email, password, city, address, diet, allergens, budget?, position?}` | Password: 10 characters or more. Also signs in |
+| `POST /api/auth/login` | `{email, password}` | |
+| `POST /api/auth/logout` | – | Ends the session on the server as well |
+| `GET`, `PATCH /api/me` | Any profile field | A new city needs a new address |
+| `GET`, `POST /api/me/tokens` | `{label}` | Tokens for AI assistants. Each is shown once |
+| `DELETE /api/me/tokens/{id}` | – | Works immediately |
+| `POST /api/eval/token` | `{diet, allergens, city, budget}` | For the challenge's tests: a fresh user's bearer token, valid for 24 hours. See [judging mode](../README.md#customer-mode-and-judging-mode) |
 
-Placing runs every check from the preview again.
+## Cart and orders
 
-| Error | Meaning |
+With the cookie, or `Authorization: Bearer …`.
+
+| Endpoint | Body | Notes |
+|---|---|---|
+| `GET`, `DELETE /api/cart` | – | `problem` is the first thing that would stop this cart from being ordered |
+| `POST /api/cart/items` | `{dishId, quantity?, replaceCart?}` | Adds. One restaurant per cart |
+| `PUT /api/cart/items/{dishId}` | `{quantity}` | Sets, so it is safe to repeat. `0` removes |
+| `POST /api/orders/preview` | – | Prices the cart. Returns a `confirmationId`, valid for 10 minutes |
+| `POST /api/orders` | `{confirmationId, highValueConfirmed?}` | **Safe to repeat:** the same id always returns the same order, with `alreadyPlaced: true` |
+| `GET /api/orders`, `GET /api/orders/{id}` | – | Status, history and minutes left |
+| `POST /api/orders/{id}/cancel` | – | Until the restaurant starts preparing. Safe to repeat |
+
+```mermaid
+stateDiagram-v2
+  [*] --> PLACED
+  PLACED --> ACCEPTED: 1 min
+  ACCEPTED --> PREPARING: 2 min
+  PREPARING --> OUT_FOR_DELIVERY: prep time
+  OUT_FOR_DELIVERY --> DELIVERED: ETA
+  PLACED --> CANCELLED
+  ACCEPTED --> CANCELLED
+```
+
+Times are counted from placing the order. `ORDER_SIMULATION_SPEED` makes them pass faster for demos.
+
+## Errors
+
+| Code | Meaning |
 |---|---|
-| `UNAUTHENTICATED`, `JUDGE_KEY_REJECTED` (401) | Missing, expired or wrong credentials |
+| `INVALID_INPUT` (400) | `details` names each field |
+| `UNAUTHENTICATED`, `LOGIN_FAILED`, `JUDGE_KEY_REJECTED` (401) | Missing, expired or wrong credentials |
+| `CROSS_SITE_REQUEST` (403) | Another website tried to use the session |
+| `RATE_LIMITED` (429) | Wait for `Retry-After` seconds |
 | `RESTAURANT_CLOSED` | `details.reason` says why |
 | `DISH_NOT_SAFE` | Conflicts with the diet or allergies, or the allergens are unknown |
-| `DISH_NOT_FOUND`, `OUTSIDE_DELIVERY_AREA` | Not on that menu; not in the user's city |
-| `CONFIRMATION_NOT_FOUND`, `_EXPIRED`, `_USED` | Preview again. `_USED` includes the order it became |
-| `PRICE_CHANGED` | Preview again |
+| `CART_HAS_OTHER_RESTAURANT` | Send `replaceCart: true` to start again |
+| `CART_CHANGED`, `PRICE_CHANGED`, `ADDRESS_CHANGED`, `CONFIRMATION_EXPIRED` | What the user agreed to is no longer true: preview again |
 | `HIGH_VALUE_NOT_CONFIRMED` | Above ₹2,000: ask the user again, then send `highValueConfirmed: true` |
+| `ORDER_NOT_CANCELLABLE` | The restaurant has started |
+| `…_NOT_FOUND` (404) | It doesn't exist, or belongs to someone else |

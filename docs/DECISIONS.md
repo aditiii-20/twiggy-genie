@@ -93,3 +93,33 @@ Checked over a network connection (PGlite behind a Postgres socket): eight paral
 **Limit we accept:** the brief's own automated tests send no key, so they get customer rules.
 
 **Tested by breaking it.** Six holes were planted: any key accepted, everyone a judge, key rotation ignored, `is_open` overridden, safety skipped for judges, and confirmations usable by others. The tests caught all six.
+
+## Milestone 2: accounts, carts and orders, 2026-12-24
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| Our own sessions with Node's `scrypt` | An auth provider or library | Two token kinds and one password function. No new dependency |
+| Assistants' tokens can't open `/api/me` | One kind of token for everything | A tricked assistant could remove an allergy, and then every other check would pass |
+| Repeating `place_order` returns the first order | An error, as we had until today | After a timeout the caller needs the order, not a puzzle |
+| Confirmation id as the idempotency key | An `Idempotency-Key` header | The brief already requires the id, and MCP tools have no headers of their own |
+| Ordering empties the cart | Leave it | Otherwise two previews of one cart become two orders |
+| Lock the cart row | Serializable transactions with retries | One lock is easier to explain and needs no retry loop |
+| Step times saved at the start | A worker, or a cron job | Vercel has no long-running process |
+| Rate limits in Postgres | Redis | One small statement, and nothing else needs Redis |
+| Wrong password and unknown email look alike, in text and in time | A helpful message | It would tell an attacker who has an account |
+
+**Changed on purpose:** `POST /api/orders/preview` took a list of dishes. It now previews the cart and takes no body.
+
+**Problems found**
+
+- The embedded database runs one transaction at a time, so passing concurrency tests there proves nothing. The integration tests now also run on a real Postgres 17, locally once and in CI on every push. Removing the lock makes them fail there.
+- The generated migration couldn't upgrade a database with existing orders. It is edited by hand, and was tested on one.
+- The flood test for the rate limiter blocked the tests after it, because they turn the clock back. Counters are now cleared between tests.
+
+**Tested by breaking it.** Ten faults: no lock, cart not emptied, changed cart accepted, address change ignored, late cancelling, other people's orders visible, token kinds mixed, assistants editing the profile, no origin check, no login limit. All ten were caught.
+
+**Known limits**
+
+- No email service, so no address verification and no password reset.
+- Signing up with a taken email says so. The limit of 10 sign-ups an hour per address slows down anyone collecting them.
+- Ten wrong passwords lock that email's login for up to 10 minutes, so a stranger could annoy someone that way. Existing sessions keep working.
