@@ -20,6 +20,8 @@ export interface Diner {
   position: Position;
   needs: DietaryNeeds;
   budget: number | null;
+  /** Trying the site without an account. Their orders move faster, so that they can see one arrive. */
+  demo: boolean;
   /** Test access: a judging token, or a test account while the owner has opened the hours. */
   judging: boolean;
 }
@@ -91,6 +93,7 @@ export async function authenticate(db: Database, token: string, via: "cookie" | 
     position: { lat: user.lat ?? city.centreLat, lng: user.lng ?? city.centreLng },
     needs: { diet: user.diet, allergens: resolveAllergens(user.allergens) },
     budget: user.budget,
+    demo: row.kind === "session" && user.email === null,
     judging: row.keyHash !== null || testWindowOpen,
   };
 }

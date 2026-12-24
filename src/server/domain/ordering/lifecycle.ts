@@ -17,6 +17,8 @@ export type OrderStatus = (typeof STEPS)[number][0] | "CANCELLED";
 type Schedule = Record<(typeof STEPS)[number][1], Date>;
 type Order = typeof orders.$inferSelect;
 
+export const DEMO_SPEED = 6;
+
 /** The simulator: plans every step when the order is placed. `speed` 10 makes ten minutes take one. */
 export function schedule(placedAt: Date, prepMinutes: number, etaMinutes: number, speed = 1): Schedule {
   const after = (minutes: number) => new Date(placedAt.getTime() + (minutes * 60_000) / speed);
@@ -40,6 +42,9 @@ function describe(order: Order, restaurantName: string, items: (typeof orderItem
     status,
     history,
     minutesLeft: finished ? 0 : Math.max(1, Math.ceil((order.deliveredAt.getTime() - now.getTime()) / 60_000)),
+    arrivesAt: finished ? null : order.deliveredAt,
+    /** When the status will change by itself. null once it is final. */
+    nextChangeAt: finished ? null : (STEPS.map(([, at]) => order[at]).find((at) => at > now) ?? null),
     canCancel: status === "PLACED" || status === "ACCEPTED",
     restaurant: { id: order.restaurantId, name: restaurantName },
     lines: items.map(({ dishId, name, quantity, unitPrice }) => ({ dishId, name, quantity, unitPrice })),

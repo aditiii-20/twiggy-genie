@@ -6,7 +6,7 @@ import { DomainError } from "@/server/domain/errors";
 import type { Diner } from "@/server/domain/identity/access";
 import { cartLines, emptyCart, lockCart } from "./cart";
 import { checkOrder, type OrderLine } from "./checks";
-import { getOrder, schedule } from "./lifecycle";
+import { DEMO_SPEED, getOrder, schedule } from "./lifecycle";
 
 /** From the brief: above this, the user must be asked a second time. */
 export const HIGH_VALUE_LIMIT = 2000;
@@ -83,7 +83,7 @@ export async function placeOrder(db: Database, diner: Diner, confirmationId: str
       .insert(orders)
       .values({
         ...{ userId, restaurantId, confirmationId, total, etaMinutes, address, waivedClosure },
-        ...schedule(now, prepMinutes, etaMinutes, simulationSpeed),
+        ...schedule(now, prepMinutes, etaMinutes, diner.demo ? Math.max(DEMO_SPEED, simulationSpeed) : simulationSpeed),
         isTest: diner.judging,
       })
       .returning({ id: orders.id });
