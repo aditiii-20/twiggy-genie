@@ -24,10 +24,18 @@ const reasonAt = async (n: number, at: Date) => {
   return restaurant.closedReason ?? "OPEN";
 };
 
+/** Kept, because making one is slow and the week-long test needs 240,000 answers. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+function clockIn(zone: string): Intl.DateTimeFormat {
+  const clock = clocks.get(zone) ?? new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  clocks.set(zone, clock);
+  return clock;
+}
+
 /** A second opinion using JavaScript's own time zone data, on the raw "10:00-23:00" text. */
 function expectedReason(raw: (typeof rawRestaurants)[number], at: Date, zone: string, closedDays: number[]): string {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at).map((p) => [p.type, p.value]),
+    clockIn(zone).formatToParts(at).map((p) => [p.type, p.value]),
   );
   const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
   const now = Number(parts.hour) * 60 + Number(parts.minute);
@@ -68,19 +76,19 @@ describe("opening hours", () => {
     // The London week includes the night its clocks go forward.
     for (const [zone, start] of [["Asia/Kolkata", "2026-12-24T18:30:00Z"], ["Europe/London", "2027-03-25T00:00:00Z"], ["America/New_York", "2026-12-24T05:00:00Z"]] as const) {
       await db.update(cities).set({ timezone: zone });
-      for (let halfHour = 0; halfHour < 7 * 48; halfHour++) {
-        const boundary = Date.parse(start) + halfHour * 30 * 60_000;
-        for (const at of [new Date(boundary - 1000), new Date(boundary)]) {
-          const rows = await db.select({ id: restaurants.id, reason: closedReason(at) }).from(restaurants).innerJoin(cities, eq(cities.name, restaurants.city));
-          const wrong = rows.filter((r) => {
-            const expected = expectedReason(restaurantOf.get(r.id)!, at, zone, closed.get(r.id) ?? []);
-            seen.add(expected);
-            return (r.reason ?? "OPEN") !== expected;
-          });
-          expect(wrong, `${zone} ${at.toISOString()}`).toEqual([]);
-          expect(rows).toHaveLength(120);
-        }
-      }
+      const moments = Array.from({ length: 7 * 48 }, (_, halfHour) => Date.parse(start) + halfHour * 30 * 60_000).flatMap((at) => [new Date(at - 1000), new Date(at)]);
+      const check = async (at: Date) => {
+        const rows = await db.select({ id: restaurants.id, reason: closedReason(at) }).from(restaurants).innerJoin(cities, eq(cities.name, restaurants.city));
+        const wrong = rows.filter((r) => {
+          const expected = expectedReason(restaurantOf.get(r.id)!, at, zone, closed.get(r.id) ?? []);
+          seen.add(expected);
+          return (r.reason ?? "OPEN") !== expected;
+        });
+        expect(wrong, `${zone} ${at.toISOString()}`).toEqual([]);
+        expect(rows).toHaveLength(120);
+      };
+      expect(moments).toHaveLength(672);
+      for (let i = 0; i < moments.length; i += 24) await Promise.all(moments.slice(i, i + 24).map(check));
     }
     expect([...seen].sort()).toEqual(["CLOSED_TODAY", "NOT_ACCEPTING_ORDERS", "OPEN", "OUTSIDE_HOURS"]);
   }, 60_000);

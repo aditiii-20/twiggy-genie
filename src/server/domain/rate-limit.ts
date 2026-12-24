@@ -13,6 +13,10 @@ export const RATE_LIMITS = {
   "eval-token": { max: 60, windowMs: 10 * MINUTE },
   /** With the right key. Counted apart, so nobody can use up the judges' allowance. */
   "judge-token": { max: 300, windowMs: 10 * MINUTE },
+  /** Per person, for every MCP message. Far more than a conversation needs; stops a runaway assistant. */
+  mcp: { max: 120, windowMs: MINUTE },
+  /** Searches and menus over REST: per person, or per address when signed out. */
+  catalogue: { max: 120, windowMs: MINUTE },
   register: { max: 10, windowMs: 60 * MINUTE },
   "login-address": { max: 30, windowMs: 10 * MINUTE },
   /** Per email, whichever address the guesses come from. */

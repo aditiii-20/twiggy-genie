@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { DatabaseHandle } from "@/server/db/client";
 import { dishes, orders, rateLimits, restaurants } from "@/server/db/schema";
 import { DIETS } from "@/server/domain/catalog/vocabulary";
+import { RATE_LIMITS } from "@/server/domain/rate-limit";
 import { Client as Browser } from "./client";
 import { connect, evalToken, http, PROTOCOLS, rpc, user } from "./mcp-client";
 import { india, loadedDatabase, LUNCH, mayEat, rawDishes, rawRestaurants } from "./support";
@@ -84,6 +85,17 @@ describe("authentication", () => {
     expect((await http({ headers: { ...bearer(token), origin: "http://twiggy.test" }, body: rpc("tools/list") })).status).toBe(200);
   });
 });
+
+it("limits how fast one person's assistant can call, without affecting anyone else", async () => {
+  const [busy, other] = [bearer(await evalToken()), bearer(await evalToken())];
+  const list = (headers: Record<string, string>) => http({ headers, body: rpc("tools/list") });
+  for (let i = 0; i < RATE_LIMITS.mcp.max; i++) expect((await list(busy)).status).toBe(200);
+  const refused = await list(busy);
+  expect([refused.status, refused.headers.get("retry-after")]).toEqual([429, "60"]);
+  expect((await list(other)).status).toBe(200);
+  vi.setSystemTime(LUNCH.getTime() + RATE_LIMITS.mcp.windowMs);
+  expect((await list(busy)).status).toBe(200);
+}, 60_000);
 
 describe("one person can't reach another's data", () => {
   it("through any tool", async () => {

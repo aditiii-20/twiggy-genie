@@ -3,6 +3,7 @@ import { GET as getDishes } from "@/app/api/dishes/route";
 import { GET as getMenuRoute } from "@/app/api/restaurants/[id]/menu/route";
 import { GET as getRestaurants } from "@/app/api/restaurants/route";
 import type { DatabaseHandle } from "@/server/db/client";
+import { RATE_LIMITS } from "@/server/domain/rate-limit";
 import { issueEvalToken } from "@/server/domain/identity/access";
 import { india, loadedDatabase, LUNCH } from "./support";
 
@@ -107,3 +108,11 @@ describe("signed-in search", () => {
     expect(await search("&diet=nonveg")).toMatchObject({ error: { code: "INVALID_INPUT" } });
   });
 });
+
+it("limits searches by address", async () => {
+  vi.setSystemTime(LUNCH.getTime() + 3600_000);
+  const search = () => getDishes(new Request("http://test/api/dishes?city=Pune&limit=1"));
+  for (let i = 0; i < RATE_LIMITS.catalogue.max; i++) expect((await search()).status).toBe(200);
+  expect((await search()).status).toBe(429);
+  vi.setSystemTime(LUNCH);
+}, 60_000);

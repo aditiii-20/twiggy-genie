@@ -2,6 +2,7 @@ import "server-only";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { attachDatabasePool } from "@vercel/functions/db-connections";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
@@ -33,10 +34,13 @@ export function createDatabase(url: string): DatabaseHandle {
     connectionString: url,
     max: 5, // each serverless instance has its own pool, so keep it small
     connectionTimeoutMillis: 5_000,
-    idleTimeoutMillis: 10_000,
+    idleTimeoutMillis: 5_000,
   });
   // Without a listener, a dropped idle connection would crash the process.
   pool.on("error", (error) => log("error", "db.idle_connection_error", { error }));
+  // Vercel pauses an idle instance, and its timers with it. This closes idle connections first,
+  // so they don't pile up at the database or go stale. It does nothing anywhere else.
+  attachDatabasePool(pool);
   return { db: drizzlePg(pool), close: () => pool.end() };
 }
 

@@ -4,6 +4,7 @@ import { getEnv } from "@/server/config/env";
 import type { Database } from "@/server/db/client";
 import { DomainError } from "@/server/domain/errors";
 import { authenticate, type Diner } from "@/server/domain/identity/access";
+import { limitRate } from "@/server/domain/rate-limit";
 import { TOKEN_LIFETIME_MS } from "@/server/domain/identity/tokens";
 
 const COOKIE = "twiggy_session";
@@ -29,8 +30,14 @@ export function requireSameSite(request: Request): void {
   }
 }
 
-/** Who to count for rate limits. Only Vercel's own header is believed: anyone can send one to us directly. */
-export const clientAddress = (request: Request): string => (getEnv().VERCEL ? (request.headers.get("x-real-ip") ?? "unknown") : "local");
+/**
+ * Who to count for rate limits. Vercel overwrites x-forwarded-for, so a caller can't fake it there.
+ * Anywhere else it can be faked, so everyone shares one count.
+ */
+export const clientAddress = (request: Request): string => (getEnv().VERCEL ? (request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown") : "local");
+
+export const limitCatalogue = (request: Request, db: Database, diner: Diner | null, now: Date) =>
+  limitRate(db, "catalogue", diner?.userId ?? clientAddress(request), now);
 
 /** null when no credentials were sent. Bad credentials are an error, never treated as anonymous. */
 export async function optionalDiner(request: Request, db: Database, now: Date): Promise<Diner | null> {

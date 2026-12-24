@@ -4,6 +4,7 @@ import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { DomainError } from "@/server/domain/errors";
 import { authenticate, type Diner } from "@/server/domain/identity/access";
+import { limitRate, RateLimited } from "@/server/domain/rate-limit";
 import { log } from "@/server/observability/log";
 import { TOOLS } from "./tools";
 
@@ -39,8 +40,9 @@ const handler = createMcpHandler(
   },
 );
 
-const unavailable = () =>
-  Response.json({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "Twiggy is unavailable just now. Try again in a moment." } }, { status: 503, headers: { "Retry-After": "5" } });
+const refuse = (status: number, message: string, retryAfterSeconds: number) =>
+  Response.json({ jsonrpc: "2.0", id: null, error: { code: -32603, message } }, { status, headers: { "Retry-After": String(retryAfterSeconds) } });
+const unavailable = () => refuse(503, "Twiggy is unavailable just now. Try again in a moment.", 5);
 
 async function serve(request: Request): Promise<Response> {
   // Web pages on other sites have no business here. Other MCP clients don't send an Origin at all.
@@ -54,8 +56,11 @@ async function serve(request: Request): Promise<Response> {
   let diner: Diner;
   try {
     if (!token) throw new DomainError("UNAUTHENTICATED", "Send your Twiggy token as: Authorization: Bearer <token>.");
-    diner = await authenticate(getDb(), token, "bearer", getEnv().JUDGE_KEY, new Date());
+    const now = new Date();
+    diner = await authenticate(getDb(), token, "bearer", getEnv().JUDGE_KEY, now);
+    await limitRate(getDb(), "mcp", diner.userId, now);
   } catch (error) {
+    if (error instanceof RateLimited) return refuse(429, error.message, error.retryAfterSeconds);
     if (error instanceof DomainError) return bearerAuthChallengeResponse(new OAuthError(OAuthErrorCode.InvalidToken, error.message));
     log("error", "mcp.auth_failed", { error });
     return unavailable();
