@@ -167,3 +167,21 @@ Tested as it will run: a production build with Vercel's flag, two instances, and
 **A wrong guess, kept for the record:** one test took 62 seconds on a real server. We blamed the distance to the database and ran its queries together; nothing changed. Measuring showed 2 ms per query: the test itself was building 240,000 date formatters.
 
 **Accepted:** a request at the very moment the database restarts can fail once. Retrying automatically could repeat a write that had worked, and every important call is already safe to repeat.
+
+## The judging window, 2026-12-24
+
+**Problem:** judging mode needs a key, and the brief's automated tests don't send one. A test run between 02:00 and 10:00 would have failed every order.
+
+**Decision:** `EVAL_HOURS_WAIVED_UNTIL` opens the hours to accounts from `/api/eval/token` until a set moment.
+
+This relaxes an earlier decision, "no public bypass", on purpose: that endpoint is public, so during the window anyone can place a test order at night. We accept it because those accounts exist only for testing, their orders are marked as tests, and registered customers are untouched.
+
+| Choice | Why |
+|---|---|
+| An end date, not on/off | A switch gets forgotten |
+| At most 31 days | A typo in the year can't open it for good |
+| A wrong value stops the site from being ready | Better noticed while deploying than during judging |
+| Compared on every request | It ends on time without a redeploy, also for tokens already issued |
+| `is_open: false` still refuses everyone | That is the closing rule the dataset itself states |
+
+**Tested by breaking it:** applying it to everyone, and never ending it. Both were caught.

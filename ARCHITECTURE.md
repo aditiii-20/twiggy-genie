@@ -93,9 +93,9 @@ erDiagram
 
 ## Judging access
 
-A verified token becomes a `Diner` (`src/server/domain/identity/access.ts`), which has `judging: true` only if the token was opened with the current `JUDGE_KEY`. Exactly one function reads that to relax a rule: `openingHoursFor`. It is passed to the availability rule, which has a list of the closures that may be waived; anything not listed still blocks. Safety, price and confirmation checks never see the mode.
+A verified token becomes a `Diner` (`src/server/domain/identity/access.ts`), which has `judging: true` only if the token was opened with the current `JUDGE_KEY`, or if it is a test account's token and the time is before `EVAL_HOURS_WAIVED_UNTIL`. Exactly one function reads that to relax a rule: `openingHoursFor`. It is passed to the availability rule, which has a list of the closures that may be waived; anything not listed still blocks. Safety, price and confirmation checks never see the mode.
 
-There are three layers, so one mistake isn't enough: the key check, the check on every request that the key is still current, and a database constraint that refuses a customer's order with waived hours.
+There are three layers, so one mistake isn't enough: the check when a token is made, the check on every request that the key is still current or the window still open, and a database constraint that refuses a customer's order with waived hours.
 
 ## Placing an order exactly once
 

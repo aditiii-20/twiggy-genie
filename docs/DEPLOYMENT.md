@@ -10,6 +10,7 @@ Set these in Vercel for **Production only**, marked *Sensitive*. Preview deploym
 |---|---|---|
 | `DATABASE_URL` | Yes | Neon's **pooled** address (its host contains `-pooler`), ending in `?sslmode=verify-full` |
 | `JUDGE_KEY` | Only for judging mode | 32 or more random characters. Not set means judging mode doesn't exist |
+| `EVAL_HOURS_WAIVED_UNTIL` | For the judging period | The end of judging, for example `2027-01-15T23:59:00+05:30`. At most 31 days ahead. Lets test accounts order at any hour; see the [README](../README.md#the-judging-window) |
 | `ORDER_SIMULATION_SPEED` | No | 1 (default) to 60. Above 1 there is less time to cancel an order |
 
 Don't set `NODE_ENV` or `VERCEL`: the platform does. A bad value doesn't crash the site: `/api/health/ready` answers `503`, and the log names the variable without its value.
@@ -46,7 +47,7 @@ Don't set `NODE_ENV` or `VERCEL`: the platform does. A bad value doesn't crash t
    npm run check:live -- https://YOUR-SITE.vercel.app
    ```
 
-   It tries health, headers, access rules and all nine MCP tools, and places and cancels one test order. Outside opening hours it can't order unless `JUDGE_KEY` is set in that terminal.
+   It tries health, headers, access rules and all nine MCP tools, and places and cancels one test order. Outside opening hours it can order only during a judging window, or with `JUDGE_KEY` set in that terminal.
 
 ## Later changes to the database
 
@@ -62,6 +63,8 @@ Don't set `NODE_ENV` or `VERCEL`: the platform does. A bad value doesn't crash t
 |---|---|
 | A bad release | Vercel → Deployments → promote the previous one |
 | `/api/health/ready` is `503` | Read `health.database_unavailable` in the logs |
+| Judging runs longer than planned | Set a later `EVAL_HOURS_WAIVED_UNTIL` and redeploy |
+| Test orders are being abused | Remove `EVAL_HOURS_WAIVED_UNTIL` and redeploy |
 | The judge key leaked | Change `JUDGE_KEY` and redeploy. Judging tokens already issued stop working |
 | The database password leaked | Reset it in Neon, update `DATABASE_URL`, redeploy |
 

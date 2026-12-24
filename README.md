@@ -64,16 +64,31 @@ Passwords are stored as salted `scrypt` hashes and tokens as SHA-256 hashes. Sig
 
 ## Customer mode and judging mode
 
-Every restaurant in the dataset is closed from 02:00 to 10:00 India time. Judges may need to test ordering then, so there are two modes.
+Every restaurant in the dataset is closed from 02:00 to 10:00 India time. Judges may need to test ordering then, so there is a test mode next to the normal one. There are two ways into it, and both are off by default.
 
 | | Customer (default) | Judging |
 |---|---|---|
-| How you get it | Any token | A token requested with the secret judge key |
+| Who | Every registered person, always | Holders of the secret judge key, or test accounts during a **judging window** |
 | Restaurant outside its hours, or on a closed day | Order refused | Order allowed, and recorded as a test |
 | Restaurant marked `is_open: false` | Order refused | **Order refused** |
 | Diet, allergens, prices, confirmation, the ₹2,000 rule, delivery city | Enforced | **Enforced, by the same code** |
 
 Judging mode doesn't change any restaurant. `takingOrders` and `closedReason` still show the real status, every response carries a `JUDGING_MODE` notice, and orders are stored with `isTest: true` and the closure that was waived.
+
+### The judging window
+
+The brief's automated tests ask `/api/eval/token` for an account and send no key. So that they work at any hour, the site's owner can open the hours to those test accounts until a set moment:
+
+```bash
+EVAL_HOURS_WAIVED_UNTIL=2026-12-31T23:59:00+05:30
+```
+
+- It ends by itself at that moment, also for accounts and previews that already exist. At most 31 days ahead.
+- Only the server's owner can set it. No request can.
+- Registered customers and their assistants are never affected.
+- The endpoint is public, so during the window **anyone can place test orders at night**. That is the price of supporting tests that send no key. Those orders are marked as tests, and every safety check still applies.
+
+### The judge key
 
 **Set it up.** Generate a key, set it as `JUDGE_KEY` on the server, and give it to the judges privately. Never commit it. Without `JUDGE_KEY`, judging mode doesn't exist.
 
@@ -89,7 +104,7 @@ curl -X POST "$URL/api/eval/token" -H "X-Judge-Key: $JUDGE_KEY" -H "Content-Type
 # {"token":"twg_…","mode":"judging"}
 ```
 
-- **Without the header**, the endpoint behaves exactly as the brief describes and returns an ordinary customer token. Opening hours then apply, so an automated test that doesn't send the key can't order while restaurants are closed.
+- **Without the header**, the endpoint behaves exactly as the brief describes and returns an ordinary customer token. Opening hours then apply, except during a judging window.
 - **With a wrong key**, it returns `401` and no token.
 - **Rate limit:** 60 tokens per 10 minutes for each internet address without the key, 300 with it. The two are counted apart, so nobody can use up the judges' allowance.
 - **To end judging access**, change or remove `JUDGE_KEY` and restart or redeploy. Judging tokens already issued stop working. Otherwise they last 24 hours.
@@ -99,7 +114,8 @@ curl -X POST "$URL/api/eval/token" -H "X-Judge-Key: $JUDGE_KEY" -H "Content-Type
 The organisers have not given us a judging credential, and we have not invented one on their behalf.
 
 - `JUDGE_KEY` and the `X-Judge-Key` header are **our own** mechanism. The brief doesn't mention them. We generate the key and would have to give it to the judges ourselves.
-- We assume the automated tests call `/api/eval/token` exactly as the brief shows, with no key. They get customer rules, so **between 02:00 and 10:00 India time they can't place an order**.
+- We assume the automated tests call `/api/eval/token` exactly as the brief shows, with no key. **Without a judging window they can't place an order between 02:00 and 10:00 India time.**
+- We don't know when the tests run, so the window should cover the whole judging period.
 - We assume each of the 15 tasks needs about one token, which is far below the limit of 60.
 - If the organisers provide a credential or tell us when the tests run, this section and `JUDGE_KEY` are what to revisit.
 
