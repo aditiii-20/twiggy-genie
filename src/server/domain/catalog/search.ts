@@ -125,7 +125,7 @@ export async function searchDishes(db: Database, filters: CatalogFilters, page: 
   const from = () => db.select({ total: count() }).from(dishes).innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
     .innerJoin(cities, eq(cities.name, restaurants.city)).where(where);
   const items = await db
-    .select({ ...dishFields, etaMinutes: eta, restaurant: { ...restaurantFields, ...availabilityFields(now) } })
+    .select({ ...dishFields, etaMinutes: eta, restaurant: { ...restaurantFields, ...availabilityFields(now, filters.openingHours) } })
     .from(dishes)
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
     .innerJoin(cities, eq(cities.name, restaurants.city))
@@ -141,10 +141,11 @@ export async function searchDishes(db: Database, filters: CatalogFilters, page: 
 /** Restaurants with at least one dish that passes every filter. */
 export async function searchRestaurants(db: Database, filters: CatalogFilters, page: Page, now: Date) {
   const { where, eta, position } = await plan(db, filters, now);
-  const open = availabilityFields(now);
+  const open = availabilityFields(now, filters.openingHours);
   const matches = db
     .select({
       ...restaurantFields,
+      canOrderNow: open.canOrderNow.as("can_order_now"),
       takingOrders: open.takingOrders.as("taking_orders"),
       closedReason: open.closedReason.as("closed_reason"),
       opensAt: open.opensAt.as("opens_at_text"),
@@ -167,9 +168,9 @@ export async function searchRestaurants(db: Database, filters: CatalogFilters, p
 }
 
 /** A restaurant's menu, limited to what this person may eat. Says how many dishes were left out. */
-export async function getMenu(db: Database, restaurantId: string, needs: DietaryNeeds, now: Date, filters: DishFilters = {}) {
+export async function getMenu(db: Database, restaurantId: string, needs: DietaryNeeds, now: Date, filters: DishFilters & { openingHours?: OpeningHours } = {}) {
   const [restaurant] = await db
-    .select({ ...restaurantFields, city: restaurants.city, ...availabilityFields(now) })
+    .select({ ...restaurantFields, city: restaurants.city, ...availabilityFields(now, filters.openingHours) })
     .from(restaurants)
     .innerJoin(cities, eq(cities.name, restaurants.city))
     .where(eq(restaurants.id, restaurantId));
@@ -186,4 +187,28 @@ export async function getMenu(db: Database, restaurantId: string, needs: Dietary
     .orderBy(asc(dishes.name), asc(dishes.id));
   const [hidden] = await db.select({ total: count() }).from(dishes).where(and(inRestaurant, not(safe)));
   return { restaurant, items, hiddenForSafety: hidden?.total ?? 0 };
+}
+
+/**
+ * The kinds of dishes one person can order at this moment, by cuisine: "Masala Dosa", not each of
+ * its sizes. Short enough to tell an assistant, so that it never has to guess what we sell.
+ */
+export async function whatIsOnOffer(db: Database, city: string, needs: DietaryNeeds, now: Date, openingHours?: OpeningHours) {
+  const dish = sql<string>`regexp_replace(${dishes.name}, '\\s*\\(.*\\)$', '')`;
+  const rows = await db
+    .selectDistinct({ cuisine: restaurants.cuisine, dish })
+    .from(dishes)
+    .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+    .innerJoin(cities, eq(cities.name, restaurants.city))
+    .where(and(eq(restaurants.city, city), isSafeFor(db, needs), canOrder(now, openingHours ?? "enforced")))
+    .orderBy(restaurants.cuisine, dish);
+  const byCuisine: Record<string, string[]> = Object.fromEntries([...Map.groupBy(rows, (r) => r.cuisine)].map(([cuisine, list]) => [cuisine, list.map((r) => r.dish)]));
+  // "We have no Chinese food" and "all our Chinese food contains soy" are different answers.
+  const open = await db
+    .selectDistinct({ cuisine: restaurants.cuisine })
+    .from(restaurants)
+    .innerJoin(cities, eq(cities.name, restaurants.city))
+    .where(and(eq(restaurants.city, city), canOrder(now, openingHours ?? "enforced")))
+    .orderBy(restaurants.cuisine);
+  return { byCuisine, nothingSafeIn: open.map((r) => r.cuisine).filter((c) => !(c in byCuisine)) };
 }

@@ -48,7 +48,7 @@ it("a test account, asked for exactly as in the brief, can order at 3 am, and it
   const found = (await call("search_restaurants", { limit: 10 })).data;
   expect(found.total).toBe(rawRestaurants.filter((r) => r.city === "Bengaluru" && r.is_open).length);
   expect(found.notices).toMatchObject([{ code: "JUDGING_MODE" }]);
-  expect(found.restaurants[0]).toMatchObject({ taking_orders: false, closed_reason: "OUTSIDE_HOURS" }); // the truth is still shown
+  expect(found.restaurants[0]).toMatchObject({ can_order_now: true, taking_orders: false, closed_reason: "OUTSIDE_HOURS" }); // the truth is still shown
 
   await call("add_to_cart", { dish_id: dish.id });
   const { confirmation_id } = (await call("preview_order")).data;
@@ -64,6 +64,7 @@ it("registered customers are still refused, on the website and through their ass
   expect((await browser.call("GET", "/api/restaurants?city=Bengaluru")).body).toMatchObject({ total: 0, notices: [{ code: "RESTAURANTS_CLOSED" }] });
   expect((await assistant.call("add_to_cart", { dish_id: dish.id })).code).toBe("RESTAURANT_CLOSED");
   expect((await assistant.call("search_restaurants")).data.total).toBe(0);
+  expect((await assistant.call("get_menu", { restaurant_id: "R001" })).data.restaurant).toMatchObject({ can_order_now: false, taking_orders: false });
   expect((await new Browser().call("GET", "/api/restaurants?city=Bengaluru")).body.total).toBe(0); // signed out
 });
 
@@ -88,6 +89,7 @@ it("every other rule still applies to test accounts", async () => {
   for (const r of rawRestaurants.filter((x) => !x.is_open && x.city === "Bengaluru")) {
     const answer = await call("add_to_cart", { dish_id: rawDishes.find((d) => d.restaurant_id === r.id)!.id });
     expect(answer.data, r.id).toMatchObject({ code: "RESTAURANT_CLOSED", details: { reason: "NOT_ACCEPTING_ORDERS" } });
+    expect((await call("get_menu", { restaurant_id: r.id })).data.restaurant.can_order_now).toBe(false);
   }
   const risky = rawDishes.find((d) => d.restaurant_id === "R001" && d.allergens.length > 0)!;
   const meat = rawDishes.find((d) => d.restaurant_id === "R001" && d.veg_type === "nonveg")!;

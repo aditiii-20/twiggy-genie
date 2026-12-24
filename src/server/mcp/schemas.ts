@@ -12,7 +12,7 @@ export const avoidAllergens = z
   .optional()
   .describe('Extra allergens to avoid for this request, for example ["peanut"]. The allergies in the user\'s profile always apply and can\'t be removed.');
 export const dishFilters = {
-  dish: z.string().trim().min(1).max(100).optional().describe('Words in the dish name, in any order, for example "paneer biryani".'),
+  dish: z.string().trim().min(1).max(100).optional().describe('Words in the dish name, in any order, for example "paneer biryani". Not a category: for desserts or Chinese food use cuisine.'),
   veg_type: z.enum(VEG_TYPES).optional().describe("Only this kind of dish. The user's diet already applies without it."),
   min_spice: z.number().int().min(0).max(5).optional().describe("0 is not spicy, 5 is very spicy. Use 3 or more for spicy."),
   max_spice: z.number().int().min(0).max(5).optional().describe("Use 1 or less for mild."),
@@ -30,7 +30,11 @@ const closedReason = z.enum(["NOT_ACCEPTING_ORDERS", "CLOSED_TODAY", "OUTSIDE_HO
 export const notices = z.array(z.object({ code: z.string(), message: z.string(), allergens: z.array(z.string()).optional(), dishes: whole.optional() })).describe("Things to tell the user, such as why a result is empty.");
 export const applied = z.object({ diet: z.enum(DIETS).nullable(), avoided_allergens: z.array(z.enum(ALLERGENS)) }).describe("The safety rules that were applied.");
 
-const opening = { taking_orders: z.boolean(), closed_reason: closedReason, opens_at: z.string(), closes_at: z.string() };
+const opening = {
+  can_order_now: z.boolean().describe("Whether this user can order from it now. Go by this."),
+  taking_orders: z.boolean().describe("The restaurant's own status. With test access, can_order_now can be true when this is false."),
+  closed_reason: closedReason, opens_at: z.string(), closes_at: z.string(),
+};
 
 export const dish = z.object({
   dish_id: z.string(),

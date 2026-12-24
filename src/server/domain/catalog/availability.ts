@@ -47,8 +47,12 @@ export const isTakingOrders = (now: Date): SQL<boolean> => sql<boolean>`(${close
 export const canOrder = (now: Date, hours: OpeningHours): SQL =>
   hours === "waived" ? or(isTakingOrders(now), inArray(closedReason(now), [...WAIVABLE]))! : isTakingOrders(now);
 
-/** What callers are told about opening. Times are local to the restaurant. */
-export const availabilityFields = (now: Date) => ({
+/**
+ * What callers are told about opening. Times are local to the restaurant. `takingOrders` is the
+ * restaurant's real status; `canOrderNow` is the answer for the person asking, and differs only with test access.
+ */
+export const availabilityFields = (now: Date, hours: OpeningHours = "enforced") => ({
+  canOrderNow: sql<boolean>`(${canOrder(now, hours)})`,
   takingOrders: isTakingOrders(now),
   closedReason: closedReason(now),
   opensAt: sql<string>`to_char(${restaurants.opensAt}, 'HH24:MI')`,

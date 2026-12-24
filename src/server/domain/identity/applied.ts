@@ -25,7 +25,7 @@ export const filtersFor = (diner: Diner | null, filters: CatalogFilters): Catalo
 /** Shown on every response where judging mode applies, so it is never silent. */
 export const judgingNotices = (diner: Diner | null) =>
   diner?.judging
-    ? [{ code: "JUDGING_MODE", message: "Test access: opening hours don't block orders. takingOrders and closedReason still show each restaurant's real status." }]
+    ? [{ code: "JUDGING_MODE", message: "Test access: this user can order now, also from restaurants that are outside their opening hours. Don't tell them a restaurant is closed if can_order_now is true." }]
     : [];
 
 /** Echoes the safety rules that were applied, and explains an empty result. */

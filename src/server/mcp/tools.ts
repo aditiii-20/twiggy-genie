@@ -5,7 +5,7 @@ import type { DietaryNeeds } from "@/server/domain/catalog/safety";
 import { getMenu, searchDishes, searchRestaurants, type DishFilters } from "@/server/domain/catalog/search";
 import { resolveAllergens } from "@/server/domain/catalog/vocabulary";
 import { DomainError } from "@/server/domain/errors";
-import type { Diner } from "@/server/domain/identity/access";
+import { openingHoursFor, type Diner } from "@/server/domain/identity/access";
 import { describe, filtersFor, judgingNotices, needsFor } from "@/server/domain/identity/applied";
 import { addToCart, MAX_QUANTITY, setQuantity, viewCart } from "@/server/domain/ordering/cart";
 import { cancelOrder, getOrder, listOrders } from "@/server/domain/ordering/lifecycle";
@@ -116,7 +116,7 @@ const getMenuTool = defineTool({
   annotations: { readOnlyHint: true, openWorldHint: false },
   run: async (args, { db, diner, now }) => {
     const needs = needsFor(diner, extraNeeds(args.avoid_allergens));
-    const { restaurant, items, hiddenForSafety } = await getMenu(db, args.restaurant_id, needs, now, toDishFilters(args));
+    const { restaurant, items, hiddenForSafety } = await getMenu(db, args.restaurant_id, needs, now, { ...toDishFilters(args), openingHours: openingHoursFor(diner) });
     return { restaurant: withRestaurantId(restaurant), dishes: items.map(withDishId), hiddenForSafety, ...describe(needs, 0, judgingNotices(diner)) };
   },
 });

@@ -3,9 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { DatabaseHandle } from "@/server/db/client";
 import { dishAllergens, dishes } from "@/server/db/schema";
 import { isSafeFor } from "@/server/domain/catalog/safety";
-import { getMenu } from "@/server/domain/catalog/search";
+import { getMenu, whatIsOnOffer } from "@/server/domain/catalog/search";
 import { ALLERGENS, DIETS } from "@/server/domain/catalog/vocabulary";
-import { allDishIds, isOpenAt, loadedDatabase, LUNCH, mayEat, needs, rawDishes, rawRestaurants, restaurantOf } from "./support";
+import { allDishIds, india, isOpenAt, loadedDatabase, LUNCH, mayEat, needs, rawDishes, rawRestaurants, restaurantOf } from "./support";
 
 let handle: DatabaseHandle;
 beforeAll(async () => void (handle = await loadedDatabase()), 60_000);
@@ -64,4 +64,22 @@ describe("dietary safety", () => {
       for (const i of items) expect(i.allergens).toEqual([...rawDishes.find((d) => d.id === i.id)!.allergens].sort());
     }
   });
+});
+
+it("the list of what is on offer holds exactly the open, safe dishes of the city, by kind", async () => {
+  const base = (name: string) => name.replace(/\s*\(.*\)$/, "");
+  for (const city of new Set(rawRestaurants.map((r) => r.city))) {
+    for (const [diet, avoid] of [["veg", []], ["jain", ["dairy"]], ["nonveg", ["egg", "gluten"]], ["eggetarian", ["soy"]]] as const) {
+      const expected = rawDishes.filter((d) => restaurantOf.get(d.restaurant_id)!.city === city && isOpenAt(restaurantOf.get(d.restaurant_id)!, "13:00") && mayEat(d, diet, avoid));
+      const { byCuisine: offer, nothingSafeIn } = await whatIsOnOffer(handle.db, city, needs(diet, ...avoid), LUNCH);
+      expect(new Set(Object.values(offer).flat()), `${city} ${diet}`).toEqual(new Set(expected.map((d) => base(d.name))));
+      expect(new Set(Object.keys(offer))).toEqual(new Set(expected.map((d) => restaurantOf.get(d.restaurant_id)!.cuisine)));
+      const open = new Set(rawRestaurants.filter((r) => r.city === city && isOpenAt(r, "13:00")).map((r) => r.cuisine));
+      expect(new Set(nothingSafeIn)).toEqual(new Set([...open].filter((c) => !(c in offer))));
+    }
+  }
+  expect(await whatIsOnOffer(handle.db, "Pune", needs("veg", "sesame"), LUNCH)).toMatchObject({ byCuisine: {}, nothingSafeIn: expect.arrayContaining(["Chinese"]) });
+  expect((await whatIsOnOffer(handle.db, "Pune", needs("veg", "soy"), LUNCH)).nothingSafeIn).toEqual(["Chinese"]);
+  expect(await whatIsOnOffer(handle.db, "Pune", needs("veg"), india("03:00"))).toEqual({ byCuisine: {}, nothingSafeIn: [] });
+  expect(Object.keys((await whatIsOnOffer(handle.db, "Pune", needs("veg"), india("03:00"), "waived")).byCuisine).length).toBeGreaterThan(0);
 });

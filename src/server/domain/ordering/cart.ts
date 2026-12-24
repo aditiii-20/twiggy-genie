@@ -4,7 +4,7 @@ import type { Database } from "@/server/db/client";
 import { cartItems, carts, cities, dishes, restaurants } from "@/server/db/schema";
 import { availabilityFields } from "@/server/domain/catalog/availability";
 import { DomainError } from "@/server/domain/errors";
-import type { Diner } from "@/server/domain/identity/access";
+import { openingHoursFor, type Diner } from "@/server/domain/identity/access";
 import { checkOrder } from "./checks";
 
 export const MAX_QUANTITY = 50;
@@ -37,7 +37,7 @@ export async function emptyCart(tx: Database, userId: string): Promise<void> {
 /** Current prices, plus the first thing that would stop this cart from being ordered now. */
 export async function viewCart(db: Database, diner: Diner, now: Date) {
   const [found] = await db
-    .select({ id: restaurants.id, name: restaurants.name, ...availabilityFields(now) })
+    .select({ id: restaurants.id, name: restaurants.name, ...availabilityFields(now, openingHoursFor(diner)) })
     .from(carts)
     .innerJoin(restaurants, eq(restaurants.id, carts.restaurantId))
     .innerJoin(cities, eq(cities.name, restaurants.city))
