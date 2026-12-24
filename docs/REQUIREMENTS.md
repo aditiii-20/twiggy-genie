@@ -61,7 +61,7 @@ Per-user isolation, no secrets in the repo, reproducible evals, a public repo cr
 
 | # | Gap in the brief | Proposed rule |
 |---|---|---|
-| A1 | Does `open_hours` count, or only `is_open`? | **Decided: both.** Nothing in the dataset is open from 02:00 to 10:00 India time, and evening restaurants open at 18:00. **Accepted risk:** a hidden test run outside those hours can't place an order |
+| A1 | Does `open_hours` count, or only `is_open`? | **Decided: both.** Nothing in the dataset is open from 02:00 to 10:00 India time, and evening restaurants open at 18:00. Judging mode waives the hours for holders of a secret key. **Open question for the organisers:** the brief's automated tests send no key, so when do they run, and can they send a header? |
 | A2 | Travel speed | Straight-line distance at 20 km/h |
 | A3 | Eval users have a city but no address | Use the midpoint of that city's restaurants |
 | A4 | Can a cart mix restaurants? | No, one restaurant per cart |

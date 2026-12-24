@@ -1,6 +1,8 @@
-# Catalogue API
+# API
 
-Read-only and public. Everything is filtered in the database. Prices are whole rupees and times are minutes.
+The catalogue is read-only and public. If you send a token (`Authorization: Bearer …`), your profile's diet and allergies always apply: a request can add allergens but not remove them, and `diet` is refused. A bad token is an error, never an anonymous search.
+
+Everything is filtered in the database. Prices are whole rupees and times are minutes.
 
 | Endpoint | Returns |
 |---|---|
@@ -48,3 +50,25 @@ If nothing is available but closed restaurants have matches, a `RESTAURANTS_CLOS
 - `notices` with `ALLERGEN_NOT_TRACKED` explains an empty result: we have no data on that allergen.
 
 Errors look like `{"error": {"code": "UNKNOWN_CITY", "message": "…", "details": {"available": ["Bengaluru", "…"]}}}`.
+
+## Tokens and orders
+
+All bodies are JSON. Orders need a token.
+
+| Endpoint | Body | Returns |
+|---|---|---|
+| `POST /api/eval/token` | `{diet, allergens, city, budget}` | `{token}` for a fresh user, valid for 24 hours. For `X-Judge-Key`, see the [README](../README.md#customer-mode-and-judging-mode) |
+| `POST /api/orders/preview` | `{restaurantId, items: [{dishId, quantity}]}` | Lines, total, ETA and a `confirmationId`, valid for 10 minutes |
+| `POST /api/orders` | `{confirmationId, highValueConfirmed?}` | The order |
+
+Placing runs every check from the preview again.
+
+| Error | Meaning |
+|---|---|
+| `UNAUTHENTICATED`, `JUDGE_KEY_REJECTED` (401) | Missing, expired or wrong credentials |
+| `RESTAURANT_CLOSED` | `details.reason` says why |
+| `DISH_NOT_SAFE` | Conflicts with the diet or allergies, or the allergens are unknown |
+| `DISH_NOT_FOUND`, `OUTSIDE_DELIVERY_AREA` | Not on that menu; not in the user's city |
+| `CONFIRMATION_NOT_FOUND`, `_EXPIRED`, `_USED` | Preview again. `_USED` includes the order it became |
+| `PRICE_CHANGED` | Preview again |
+| `HIGH_VALUE_NOT_CONFIRMED` | Above ₹2,000: ask the user again, then send `highValueConfirmed: true` |

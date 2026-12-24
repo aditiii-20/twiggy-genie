@@ -1,6 +1,6 @@
 # Architecture
 
-One Next.js application, one Postgres database. **The foundation and the catalogue exist today**; parts marked *planned* are the agreed design.
+One Next.js application, one Postgres database. **The foundation, the catalogue, tokens and core ordering exist today**; parts marked *planned* are the agreed design.
 
 ```mermaid
 flowchart TD
@@ -66,7 +66,32 @@ erDiagram
 
 `closedReason` in `src/server/domain/catalog/availability.ts` is the only definition of "this restaurant can take an order now": marked open, **and** inside its own hours, in its city's time zone, on a day it opens. After midnight, an 18:00–02:00 restaurant is still on the previous day's shift. Search, menus and the ordering guard `requireTakingOrders` all use it.
 
-## Data flow: one order *(planned)*
+```mermaid
+erDiagram
+  users ||--o{ access_tokens : "signs in with"
+  users ||--o{ confirmations : "was shown"
+  users ||--o{ orders : "placed"
+  confirmations ||--o| orders : "becomes at most one"
+  restaurants ||--o{ orders : "receives"
+  orders ||--|{ order_items : "contains"
+  dishes ||--o{ order_items : "is"
+  access_tokens {
+    text token_hash PK "never the token"
+    text judge_key_hash "only on judging tokens"
+  }
+  orders {
+    bool is_test "placed with judging access"
+    text waived_closure "null for every customer order"
+  }
+```
+
+## Judging access
+
+A verified token becomes a `Diner` (`src/server/domain/identity/access.ts`), which has `judging: true` only if the token was opened with the current `JUDGE_KEY`. Exactly one function reads that to relax a rule: `openingHoursFor`. It is passed to the availability rule, which has a list of the closures that may be waived; anything not listed still blocks. Safety, price and confirmation checks never see the mode.
+
+There are three layers, so one mistake isn't enough: the key check, the check on every request that the key is still current, and a database constraint that refuses a customer's order with waived hours.
+
+## Data flow: one order *(steps 5 and 6 built; carts, MCP and tracking planned)*
 
 1. The user types a request. Genie's model calls `search_restaurants` with structured filters.
 2. The MCP route turns the bearer token into a user id. The model never supplies a user id.

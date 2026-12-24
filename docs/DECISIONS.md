@@ -72,3 +72,24 @@ Checked over a network connection (PGlite behind a Postgres socket): eight paral
 
 - The generated migration added a required column with no value, which fails on a database that already has cities. Edited by hand, then run on a loaded database.
 - The first load after the change was rolled back: the read-back check saw `closed_days` as a difference from the dataset. The check was right to stop; the reader now compares only the dataset's own fields.
+
+## Judging mode, 2026-12-24
+
+**Problem:** all restaurants are closed from 02:00 to 10:00, and judges may test then.
+
+| Considered | Verdict |
+|---|---|
+| Waive hours for every `/api/eval/token` user | Rejected. The endpoint is public, so this is a public bypass |
+| An environment switch that turns hours off | Rejected. It would change the rules for customers too |
+| Pretend it is lunchtime for judges | Rejected. It would also distort expiry times and order records |
+| Accept a token from a judge user list | Rejected. More to manage than one key, for the same effect |
+| **A secret key, exchanged for a marked token** | Chosen. Off unless configured, and revocable at once |
+
+- **Only time is waived.** `is_open: false` still blocks, because the brief scores the closed-restaurant rule.
+- **A wrong key is an error,** not a quiet customer token. A judge with a typo would otherwise see closed restaurants and blame the app.
+- **The key travels in a header,** because URLs end up in logs.
+- **Preview and placing were built now,** ahead of carts, because "a judge can complete an order" can't be proved without them. Both take a list of dishes; a cart will supply that list later.
+
+**Limit we accept:** the brief's own automated tests send no key, so they get customer rules.
+
+**Tested by breaking it.** Six holes were planted: any key accepted, everyone a judge, key rotation ignored, `is_open` overridden, safety skipped for judges, and confirmations usable by others. The tests caught all six.
