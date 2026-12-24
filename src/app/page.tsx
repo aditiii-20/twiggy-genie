@@ -19,7 +19,7 @@ export default async function Home() {
   return (
     <main className="mx-auto max-w-xl px-6 py-20">
       <h1 className="text-4xl font-semibold tracking-tight">Twiggy Genie</h1>
-      <p className="mt-3 text-lg text-muted">Order food from any AI assistant, over MCP. Ordering isn’t available yet.</p>
+      <p className="mt-3 text-lg text-muted">Order food from any AI assistant, over MCP. Connect one at /mcp. The website’s own chat isn’t built yet.</p>
       <dl className="mt-10 border-t border-line">
         <Status label="Web server" ok detail="Running" />
         <Status label="Database" ok={ok} detail={ok ? `Connected, ${latencyMs} ms` : "Not ready. Run npm run db:setup, or see the server log."} />
