@@ -12,6 +12,9 @@ function sendsPasswordInClear(url: string): boolean {
   return !LOCAL_HOSTS.has(hostname) && !["require", "verify-full"].includes(searchParams.get("sslmode") ?? "");
 }
 
+/** Long enough for any judging period. Stops a typo such as 2062 from waiving hours for good. */
+const LONGEST_WAIVER_MS = 31 * 24 * 60 * 60 * 1000;
+
 const schema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -21,6 +24,15 @@ const schema = z
       .optional(),
     // Opens judging mode. Not set means judging mode doesn't exist on this deployment.
     JUDGE_KEY: z.string().min(32, "must be at least 32 random characters").optional(),
+    /**
+     * Until this moment, accounts from /api/eval/token may order outside opening hours. Registered
+     * customers never can. Needs a full date, time and offset, so its end is never a guess.
+     */
+    EVAL_HOURS_WAIVED_UNTIL: z.iso
+      .datetime({ offset: true, error: "must look like 2026-12-31T23:59:00+05:30" })
+      .transform((text) => new Date(text))
+      .refine((end) => end.getTime() - Date.now() <= LONGEST_WAIVER_MS, "must be at most 31 days from now")
+      .optional(),
     /** How many times faster than real life orders move. Above 1, there is less time to cancel. */
     ORDER_SIMULATION_SPEED: z.coerce.number().min(1).max(60).default(1),
     VERCEL: z.string().optional(), // set by the platform

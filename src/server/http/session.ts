@@ -41,16 +41,17 @@ export const limitCatalogue = (request: Request, db: Database, diner: Diner | nu
 
 /** null when no credentials were sent. Bad credentials are an error, never treated as anonymous. */
 export async function optionalDiner(request: Request, db: Database, now: Date): Promise<Diner | null> {
+  const { JUDGE_KEY, EVAL_HOURS_WAIVED_UNTIL } = getEnv();
   const header = request.headers.get("authorization");
   if (header !== null) {
     const token = /^Bearer ([\w-]{1,200})$/i.exec(header)?.[1];
     if (!token) throw new DomainError("UNAUTHENTICATED", "Send the token as: Authorization: Bearer <token>.");
-    return authenticate(db, token, "bearer", getEnv().JUDGE_KEY, now);
+    return authenticate(db, token, "bearer", JUDGE_KEY, now, EVAL_HOURS_WAIVED_UNTIL);
   }
   const session = readSessionCookie(request);
   if (session === null) return null;
   if (request.method !== "GET" && request.method !== "HEAD") requireSameSite(request);
-  return authenticate(db, session, "cookie", getEnv().JUDGE_KEY, now);
+  return authenticate(db, session, "cookie", JUDGE_KEY, now, EVAL_HOURS_WAIVED_UNTIL);
 }
 
 export async function requireDiner(request: Request, db: Database, now: Date): Promise<Diner> {

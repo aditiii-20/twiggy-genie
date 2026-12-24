@@ -36,6 +36,15 @@ describe("parseEnv", () => {
     expect(parseEnv({ JUDGE_KEY: "" }).JUDGE_KEY).toBeUndefined();
   });
 
+  it("opens the hours to test accounts only until an exact moment, at most 31 days away", () => {
+    const parse = (value: string) => parseEnv({ EVAL_HOURS_WAIVED_UNTIL: value }).EVAL_HOURS_WAIVED_UNTIL;
+    const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+    expect(parse("")).toBeUndefined();
+    expect(parse("2026-01-31T23:59:00+05:30")).toEqual(new Date("2026-01-31T18:29:00Z"));
+    expect(parse(inDays(30))).toBeInstanceOf(Date);
+    for (const bad of ["2026-12-31", "2026-12-31T23:59:00", "true", "forever", inDays(32), "2062-12-31T23:59:00Z"]) expect(() => parse(bad), bad).toThrow(/EVAL_HOURS_WAIVED_UNTIL/);
+  });
+
   it("runs orders in real time unless told otherwise, and refuses a speed that leaves no time to cancel", () => {
     expect(parseEnv({}).ORDER_SIMULATION_SPEED).toBe(1);
     expect(parseEnv({ ORDER_SIMULATION_SPEED: "10" }).ORDER_SIMULATION_SPEED).toBe(10);

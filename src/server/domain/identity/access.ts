@@ -20,6 +20,7 @@ export interface Diner {
   position: Position;
   needs: DietaryNeeds;
   budget: number | null;
+  /** Test access: a judging token, or a test account while the owner has opened the hours. */
   judging: boolean;
 }
 
@@ -60,9 +61,9 @@ export async function issueEvalToken(db: Database, profile: Profile, offeredKey:
  * Cookies carry sessions and nothing else; bearer headers carry every other kind. So a token
  * handed to an AI assistant can never be used as a login, or the other way round.
  */
-export async function authenticate(db: Database, token: string, via: "cookie" | "bearer", configuredKey: string | undefined, now: Date): Promise<Diner> {
+export async function authenticate(db: Database, token: string, via: "cookie" | "bearer", configuredKey: string | undefined, now: Date, evalHoursWaivedUntil?: Date): Promise<Diner> {
   const [row] = await db
-    .select({ user: users, city: cities, keyHash: accessTokens.judgeKeyHash })
+    .select({ user: users, city: cities, kind: accessTokens.kind, keyHash: accessTokens.judgeKeyHash })
     .from(accessTokens)
     .innerJoin(users, eq(users.id, accessTokens.userId))
     .innerJoin(cities, eq(cities.name, users.city))
@@ -78,6 +79,10 @@ export async function authenticate(db: Database, token: string, via: "cookie" | 
   const keyIsCurrent = row?.keyHash == null || (configuredKey !== undefined && sameHash(row.keyHash, judgeKeyHash(configuredKey)));
   if (!row || !keyIsCurrent) throw new DomainError("UNAUTHENTICATED", "You aren't signed in, or your access has expired.");
 
+  // The owner can open the hours to test accounts until a set date. Compared on every request, so it
+  // ends on time by itself. Only the "eval" kind: no registered person has such a token.
+  const testWindowOpen = row.kind === "eval" && evalHoursWaivedUntil !== undefined && now < evalHoursWaivedUntil;
+
   const { user, city } = row;
   return {
     userId: user.id,
@@ -86,6 +91,6 @@ export async function authenticate(db: Database, token: string, via: "cookie" | 
     position: { lat: user.lat ?? city.centreLat, lng: user.lng ?? city.centreLng },
     needs: { diet: user.diet, allergens: resolveAllergens(user.allergens) },
     budget: user.budget,
-    judging: row.keyHash !== null,
+    judging: row.keyHash !== null || testWindowOpen,
   };
 }

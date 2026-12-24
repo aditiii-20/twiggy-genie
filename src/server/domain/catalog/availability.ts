@@ -7,7 +7,7 @@ import { DomainError } from "@/server/domain/errors";
 export type ClosedReason = "NOT_ACCEPTING_ORDERS" | "CLOSED_TODAY" | "OUTSIDE_HOURS";
 
 /**
- * "waived" exists for authorised judging only, and comes only from a verified token (see
+ * "waived" exists for judging and test accounts only, and comes only from a verified token (see
  * identity/access.ts). It never changes what is reported about a restaurant, just whether an
  * order may go through. Everything not listed here still blocks the order, including is_open = false.
  */

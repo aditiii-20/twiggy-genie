@@ -57,7 +57,8 @@ async function serve(request: Request): Promise<Response> {
   try {
     if (!token) throw new DomainError("UNAUTHENTICATED", "Send your Twiggy token as: Authorization: Bearer <token>.");
     const now = new Date();
-    diner = await authenticate(getDb(), token, "bearer", getEnv().JUDGE_KEY, now);
+    const { JUDGE_KEY, EVAL_HOURS_WAIVED_UNTIL } = getEnv();
+    diner = await authenticate(getDb(), token, "bearer", JUDGE_KEY, now, EVAL_HOURS_WAIVED_UNTIL);
     await limitRate(getDb(), "mcp", diner.userId, now);
   } catch (error) {
     if (error instanceof RateLimited) return refuse(429, error.message, error.retryAfterSeconds);
