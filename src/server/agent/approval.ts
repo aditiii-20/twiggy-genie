@@ -12,21 +12,21 @@ export interface Approval {
 }
 
 const YES = new Set(
-  "yes yeah yea yep yup ya sure ok okay okey k confirm confirmed proceed perfect correct haan haa han ha haanji ji jee bilkul theek thik sahi chalega 👍 ✅".split(" "),
+  "yes yeah yea yep yup ya sure ok okay okey k confirm confirmed proceed perfect correct haan haa han ha haanji ji jee bilkul theek thik sahi chalega 👍 ✅ हाँ हां हा जी ठीक सही बिल्कुल बिलकुल यस ओके".split(" "),
 );
 /** Words that may come along with a yes without changing what it means. */
 const FILLER = new Set(
-  "please pls plz place the this that it order now go ahead do so sounds looks good great fine thanks thank you i want to am is all right alright just genie kar karo kardo do dijiye hai hain he h mera".split(" "),
+  "please pls plz place the this that it order now go ahead do so sounds looks good great fine thanks thank you i want to am is all right alright just genie kar karo kardo do dijiye hai hain he h mera है हैं कर दो दीजिए दीजिये करो करें ऑर्डर आर्डर प्लेस यह ये इसे मेरा प्लीज धन्यवाद".split(" "),
 );
 /** Complete answers that contain no word from YES. */
-const PHRASES = new Set(["go ahead", "do it", "place it", "place order", "place the order", "place my order", "order it", "order now", "order kar do", "kar do", "looks good", "sounds good", "all good", "please do", "book it"]);
+const PHRASES = new Set(["go ahead", "do it", "place it", "place order", "place the order", "place my order", "order it", "order now", "order kar do", "kar do", "looks good", "sounds good", "all good", "please do", "book it", "कर दो", "कर दीजिए", "ऑर्डर कर दो", "आर्डर कर दो"]);
 
 /**
  * True only for a plain yes. "Yes, but make it two" is a change, not an approval, so any word we
  * don't know turns it into a no. The person is then simply asked again.
  */
 export function isPlainYes(text: string): boolean {
-  const clean = text.toLowerCase().replace(/[.,!।'’"]+/g, " ").replace(/\s+/g, " ").trim();
+  const clean = text.normalize("NFC").toLowerCase().replace(/[.,!।'’"]+/g, " ").replace(/\s+/g, " ").trim();
   if (clean === "" || clean.length > 80 || clean.includes("?")) return false;
   if (PHRASES.has(clean)) return true;
   const words = clean.split(" ");
