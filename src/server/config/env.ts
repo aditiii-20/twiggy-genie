@@ -33,6 +33,14 @@ const schema = z
       .transform((text) => new Date(text))
       .refine((end) => end.getTime() - Date.now() <= LONGEST_WAIVER_MS, "must be at most 31 days from now")
       .optional(),
+    /** Genie's model provider. Without it the chat says it is unavailable; everything else works. */
+    GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(20, "doesn't look like a key").optional(),
+    /** Tried in this order. The next one takes over when one is overloaded, slow or out of quota. */
+    GENIE_MODELS: z
+      .string()
+      .default("gemini-4-helium,gemini-3.5-flash-lite,gemini-3.1-flash-lite")
+      .transform((list) => list.split(",").map((m) => m.trim()).filter(Boolean))
+      .refine((list) => list.length > 0, "needs at least one model"),
     /** How many times faster than real life orders move. Above 1, there is less time to cancel. */
     ORDER_SIMULATION_SPEED: z.coerce.number().min(1).max(60).default(1),
     VERCEL: z.string().optional(), // set by the platform

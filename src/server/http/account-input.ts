@@ -21,6 +21,7 @@ export const registerBody = z.strictObject({
   email,
   password: z.string().min(10, "must be at least 10 characters").max(200),
 });
+export const demoBody = z.strictObject({ city: profileShape.city, diet: profileShape.diet, allergens: profileShape.allergens, budget: profileShape.budget.default(null) });
 export const loginBody = z.strictObject({ email, password: z.string().min(1).max(200) });
 export const profileChanges = z.strictObject(profileShape).partial();
 export const newToken = z.strictObject({ label: z.string().trim().min(1).max(60) });

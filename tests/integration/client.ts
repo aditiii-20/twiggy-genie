@@ -2,6 +2,8 @@ import * as cancel from "@/app/api/orders/[id]/cancel/route";
 import * as cart from "@/app/api/cart/route";
 import * as cartItem from "@/app/api/cart/items/[dishId]/route";
 import * as cartItems from "@/app/api/cart/items/route";
+import * as chat from "@/app/api/chat/route";
+import * as demo from "@/app/api/auth/demo/route";
 import * as dishes from "@/app/api/dishes/route";
 import * as evalToken from "@/app/api/eval/token/route";
 import * as login from "@/app/api/auth/login/route";
@@ -18,6 +20,7 @@ import * as tokens from "@/app/api/me/tokens/route";
 
 /** Most specific first. `:name` matches one path segment. */
 const ROUTES: [string, object][] = [
+  ["/api/chat", chat], ["/api/auth/demo", demo],
   ["/api/auth/register", register], ["/api/auth/login", login], ["/api/auth/logout", logout],
   ["/api/me/tokens/:id", token], ["/api/me/tokens", tokens], ["/api/me", me], ["/api/eval/token", evalToken],
   ["/api/cart/items/:dishId", cartItem], ["/api/cart/items", cartItems], ["/api/cart", cart],
@@ -27,6 +30,15 @@ const ROUTES: [string, object][] = [
 
 type Handler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
 export type HeaderMap = Record<string, string>;
+
+/** Like fetch, but answered by our route handlers. For code that streams, such as the chat. */
+export const routeFetch: typeof fetch = async (input, init) => {
+  const url = new URL(String(input));
+  const [, handlers] = ROUTES.find(([pattern]) => pattern === url.pathname)!;
+  const headers = new Headers(init?.headers);
+  headers.set("host", url.host);
+  return (handlers as Record<string, Handler>)[init?.method ?? "GET"]!(new Request(url, { ...init, headers }), { params: Promise.resolve({}) });
+};
 
 /** Calls the real route handlers, as a browser (keeps cookies) or with a bearer token. */
 export class Client {

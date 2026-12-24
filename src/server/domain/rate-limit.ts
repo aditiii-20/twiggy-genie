@@ -17,6 +17,11 @@ export const RATE_LIMITS = {
   mcp: { max: 120, windowMs: MINUTE },
   /** Searches and menus over REST: per person, or per address when signed out. */
   catalogue: { max: 120, windowMs: MINUTE },
+  /** Genie, per person. Each message costs several model calls, and the model has a daily quota. */
+  "chat-minute": { max: 12, windowMs: MINUTE },
+  "chat-day": { max: 150, windowMs: 24 * 60 * MINUTE },
+  /** Trying Genie without an account, per address. */
+  demo: { max: 20, windowMs: 60 * MINUTE },
   register: { max: 10, windowMs: 60 * MINUTE },
   "login-address": { max: 30, windowMs: 10 * MINUTE },
   /** Per email, whichever address the guesses come from. */

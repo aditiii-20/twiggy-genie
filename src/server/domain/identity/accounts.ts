@@ -33,6 +33,15 @@ export async function register(db: Database, email: string, password: string, pr
   });
 }
 
+/** For trying Genie without signing up: a real, separate person with no email, so nobody can log in as them. */
+export async function startDemo(db: Database, profile: Profile, now: Date) {
+  const city = await resolveCity(db, profile.city);
+  return db.transaction(async (tx) => {
+    const [user] = await tx.insert(users).values({ ...profile, city: city.name, address: `Demo address, ${city.name}` }).returning({ id: users.id });
+    return { userId: user!.id, ...(await createToken(tx, user!.id, "session", now)) };
+  });
+}
+
 export async function logIn(db: Database, email: string, password: string, now: Date) {
   const [user] = await db.select({ id: users.id, passwordHash: users.passwordHash }).from(users).where(eq(users.email, normaliseEmail(email)));
   const correct = await verifyPassword(password, user?.passwordHash ?? null);
