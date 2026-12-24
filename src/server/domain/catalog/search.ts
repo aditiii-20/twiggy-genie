@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gte, ilike, lte, min, not, sql, type SQL } f
 import type { Database } from "@/server/db/client";
 import { cities, cuisines, dishAllergens, dishes, restaurants } from "@/server/db/schema";
 import { DomainError } from "@/server/domain/errors";
-import { availabilityFields, isTakingOrders } from "./availability";
+import { availabilityFields, canOrder, type OpeningHours } from "./availability";
 import { distanceKm, etaMinutes, type Position } from "./delivery";
 import { isSafeFor, type DietaryNeeds } from "./safety";
 import type { Allergen, VegType } from "./vocabulary";
@@ -24,6 +24,8 @@ export interface CatalogFilters {
   maxPrice?: number;
   maxEta?: number;
   includeClosed?: boolean;
+  /** Leave out for customers. */
+  openingHours?: OpeningHours;
 }
 
 export interface Page {
@@ -39,7 +41,7 @@ function containsWords(column: SQL | typeof dishes.name, text: string): SQL | un
   return and(...words.map((w) => ilike(column, `%${w.replace(/[\\%_]/g, "\\$&")}%`)));
 }
 
-async function resolveCity(db: Database, name: string) {
+export async function resolveCity(db: Database, name: string) {
   const [city] = await db.select().from(cities).where(sql`lower(${cities.name}) = lower(${name.trim()})`);
   if (city) return city;
   const known = await db.select({ name: cities.name }).from(cities).orderBy(cities.name);
@@ -61,7 +63,7 @@ async function plan(db: Database, f: CatalogFilters, now: Date) {
   const where = and(
     eq(restaurants.city, city.name),
     isSafeFor(db, f.needs),
-    f.includeClosed ? undefined : isTakingOrders(now),
+    f.includeClosed ? undefined : canOrder(now, f.openingHours ?? "enforced"),
     f.dish ? containsWords(dishes.name, f.dish) : undefined,
     f.restaurant ? containsWords(sql`${restaurants.name}`, f.restaurant) : undefined,
     f.cuisine ? eq(restaurants.cuisine, await resolveCuisine(db, f.cuisine)) : undefined,

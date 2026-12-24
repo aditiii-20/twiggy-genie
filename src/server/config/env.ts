@@ -19,6 +19,8 @@ const schema = z
       .string()
       .regex(/^(postgres(ql)?:\/\/.+|pglite:.+)$/, "must start with postgresql:// or pglite:")
       .optional(),
+    // Opens judging mode. Not set means judging mode doesn't exist on this deployment.
+    JUDGE_KEY: z.string().min(32, "must be at least 32 random characters").optional(),
     VERCEL: z.string().optional(), // set by the platform
   })
   .superRefine((env, ctx) => {

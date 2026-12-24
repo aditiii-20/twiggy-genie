@@ -99,11 +99,12 @@ export function parseDishSearch(params: URLSearchParams) {
 }
 
 /** Echoes the safety rules that were applied, and explains an empty result. */
-export function describe({ diet, allergens }: DietaryNeeds, matchesClosedNow = 0) {
+export function describe({ diet, allergens }: DietaryNeeds, matchesClosedNow = 0, extra: readonly { code: string; message: string }[] = []) {
   const { tracked, untracked } = allergens;
   return {
     applied: { diet, avoidedAllergens: tracked },
     notices: [
+      ...extra,
       ...(untracked.length === 0 ? [] : [
         { code: "ALLERGEN_NOT_TRACKED", allergens: untracked, message: `We have no data on ${untracked.join(", ")}, so no dish can be shown as safe.` },
       ]),

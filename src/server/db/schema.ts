@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, doublePrecision, index, integer, numeric, pgEnum, pgTable, primaryKey, smallint, text, time } from "drizzle-orm/pg-core";
-import { VEG_TYPES } from "@/server/domain/catalog/vocabulary";
+import { boolean, check, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, smallint, text, time, timestamp, uuid } from "drizzle-orm/pg-core";
+import { DIETS, VEG_TYPES } from "@/server/domain/catalog/vocabulary";
 
 export const vegType = pgEnum("veg_type", VEG_TYPES);
+export const diet = pgEnum("diet", DIETS);
 
 /** Lookup tables: a misspelt city, cuisine or allergen is rejected by a foreign key. */
 export const cities = pgTable("cities", {
@@ -88,4 +89,91 @@ export const dishAllergens = pgTable(
     allergen: text("allergen").notNull().references(() => allergens.code),
   },
   (t) => [primaryKey({ columns: [t.dishId, t.allergen] })],
+);
+
+const instant = (name: string) => timestamp(name, { withTimezone: true });
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    city: text("city").notNull().references(() => cities.name),
+    diet: diet("diet").notNull(),
+    /** Kept as given, including names we don't track: those make every dish unsafe, never none. */
+    allergens: text("allergens").array().notNull(),
+    budget: integer("budget"),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  (t) => [check("users_budget_positive", sql`${t.budget} > 0`)],
+);
+
+export const accessTokens = pgTable(
+  "access_tokens",
+  {
+    /** SHA-256 of the token. The token itself is shown once and never stored. */
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    /** Set only for judging tokens: the hash of the key that opened them. Changing the key ends them. */
+    judgeKeyHash: text("judge_key_hash"),
+    expiresAt: instant("expires_at").notNull(),
+  },
+  (t) => [index("access_tokens_user_idx").on(t.userId)],
+);
+
+export interface QuotedLine {
+  dishId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+/** What the user was shown and may say yes to. */
+export const confirmations = pgTable(
+  "confirmations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id").notNull().references(() => restaurants.id),
+    lines: jsonb("lines").$type<QuotedLine[]>().notNull(),
+    total: integer("total").notNull(),
+    expiresAt: instant("expires_at").notNull(),
+  },
+  (t) => [index("confirmations_user_idx").on(t.userId), check("confirmations_total_positive", sql`${t.total} > 0`)],
+);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id),
+    restaurantId: text("restaurant_id").notNull().references(() => restaurants.id),
+    /** Unique, so one confirmation can never become two orders. */
+    confirmationId: uuid("confirmation_id").notNull().unique().references(() => confirmations.id),
+    total: integer("total").notNull(),
+    etaMinutes: integer("eta_minutes").notNull(),
+    /** Placed with judging access, whether or not the restaurant was open. */
+    isTest: boolean("is_test").notNull(),
+    /** Why the restaurant was closed, if judging access let the order through. */
+    waivedClosure: text("waived_closure"),
+    placedAt: instant("placed_at").notNull(),
+  },
+  (t) => [
+    index("orders_user_idx").on(t.userId),
+    check("orders_total_positive", sql`${t.total} > 0`),
+    // Even a bug in our code can't store a customer's order for a closed restaurant.
+    check("orders_only_tests_waive_hours", sql`${t.waivedClosure} is null or (${t.isTest} and ${t.waivedClosure} in ('OUTSIDE_HOURS', 'CLOSED_TODAY'))`),
+  ],
+);
+
+export const orderItems = pgTable(
+  "order_items",
+  {
+    orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    dishId: text("dish_id").notNull().references(() => dishes.id),
+    /** As they were when ordered. */
+    name: text("name").notNull(),
+    unitPrice: integer("unit_price").notNull(),
+    quantity: smallint("quantity").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.orderId, t.dishId] }), check("order_items_quantity_positive", sql`${t.quantity} > 0`)],
 );

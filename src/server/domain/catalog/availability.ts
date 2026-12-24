@@ -1,10 +1,18 @@
 import "server-only";
-import { eq, sql, type SQL } from "drizzle-orm";
+import { eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import { cities, restaurants } from "@/server/db/schema";
 import { DomainError } from "@/server/domain/errors";
 
 export type ClosedReason = "NOT_ACCEPTING_ORDERS" | "CLOSED_TODAY" | "OUTSIDE_HOURS";
+
+/**
+ * "waived" exists for authorised judging only, and comes only from a verified token (see
+ * identity/access.ts). It never changes what is reported about a restaurant, just whether an
+ * order may go through. Everything not listed here still blocks the order, including is_open = false.
+ */
+export type OpeningHours = "enforced" | "waived";
+const WAIVABLE: readonly ClosedReason[] = ["CLOSED_TODAY", "OUTSIDE_HOURS"];
 
 /**
  * Why a restaurant can't take an order at `now`, or null if it can. The only definition of
@@ -35,6 +43,10 @@ export function closedReason(now: Date): SQL<ClosedReason | null> {
 
 export const isTakingOrders = (now: Date): SQL<boolean> => sql<boolean>`(${closedReason(now)} is null)`;
 
+/** The search condition: can this caller order from the restaurant now? */
+export const canOrder = (now: Date, hours: OpeningHours): SQL =>
+  hours === "waived" ? or(isTakingOrders(now), inArray(closedReason(now), [...WAIVABLE]))! : isTakingOrders(now);
+
 /** What callers are told about opening. Times are local to the restaurant. */
 export const availabilityFields = (now: Date) => ({
   takingOrders: isTakingOrders(now),
@@ -45,9 +57,14 @@ export const availabilityFields = (now: Date) => ({
 
 /**
  * The guard for ordering. Preview and place must both call it, inside their transaction:
- * a restaurant can close between the two.
+ * a restaurant can close between the two. Returns the closure that was waived, so it can be recorded.
  */
-export async function requireTakingOrders(db: Pick<Database, "select">, restaurantId: string, now: Date): Promise<void> {
+export async function requireTakingOrders(
+  db: Pick<Database, "select">,
+  restaurantId: string,
+  now: Date,
+  hours: OpeningHours = "enforced",
+): Promise<ClosedReason | null> {
   const [restaurant] = await db
     .select({ name: restaurants.name, ...availabilityFields(now) })
     .from(restaurants)
@@ -56,7 +73,8 @@ export async function requireTakingOrders(db: Pick<Database, "select">, restaura
   if (!restaurant) throw new DomainError("RESTAURANT_NOT_FOUND", `There is no restaurant ${restaurantId}.`);
 
   const { name, closedReason: reason, opensAt, closesAt } = restaurant;
-  if (reason === null) return;
+  if (reason === null) return null;
+  if (hours === "waived" && WAIVABLE.includes(reason)) return reason;
   const message = {
     NOT_ACCEPTING_ORDERS: `${name} isn't accepting orders.`,
     CLOSED_TODAY: `${name} is closed today.`,

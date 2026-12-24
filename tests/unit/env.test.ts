@@ -29,6 +29,13 @@ describe("parseEnv", () => {
     expect(parse("postgresql://u:p@localhost:5432/x")).not.toThrow();
   });
 
+  it("rejects a judge key short enough to guess, without printing it, and allows none", () => {
+    const attempt = () => parseEnv({ JUDGE_KEY: "letmein" });
+    expect(attempt).toThrow(/JUDGE_KEY must be at least 32/);
+    expect(attempt).not.toThrow(/letmein/);
+    expect(parseEnv({ JUDGE_KEY: "" }).JUDGE_KEY).toBeUndefined();
+  });
+
   it("names a bad variable without leaking its value", () => {
     const attempt = () => parseEnv({ DATABASE_URL: "mysql://root:hunter2@db" });
     expect(attempt).toThrow(/DATABASE_URL/);
