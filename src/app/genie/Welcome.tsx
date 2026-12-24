@@ -1,40 +1,11 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { api } from "./api";
+import { Field, field, FoodFields } from "./FoodFields";
 
-const CITIES = ["Bengaluru", "Chennai", "Delhi", "Hyderabad", "Mumbai", "Pune"];
-const DIETS = [["veg", "Vegetarian"], ["jain", "Jain"], ["eggetarian", "Vegetarian, plus eggs"], ["nonveg", "I eat everything"]] as const;
-const ALLERGENS = [["peanut", "Peanut"], ["tree_nut", "Tree nuts"], ["dairy", "Dairy"], ["gluten", "Gluten"], ["egg", "Egg"], ["soy", "Soy"], ["shellfish", "Shellfish"]] as const;
 const TABS = [["demo", "Try it now"], ["register", "Create account"], ["login", "Log in"]] as const;
 type Tab = (typeof TABS)[number][0];
-
-const field = "mt-1 block w-full rounded-lg border border-ink/25 bg-white px-3 py-2.5 hover:border-ink";
-const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
-  <label className="block font-medium">{label}{hint && <span className="font-normal text-muted"> {hint}</span>}{children}</label>
-);
-
-function FoodFields() {
-  return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="City"><select name="city" className={field}>{CITIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
-        <Field label="Diet"><select name="diet" className={field}>{DIETS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-      </div>
-      <fieldset>
-        <legend className="font-medium">Allergies</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {ALLERGENS.map(([value, label]) => (
-            <label key={value} className="cursor-pointer rounded-full border border-ink/25 bg-white px-3 py-1.5 has-checked:border-chili has-checked:bg-chili has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-marigold">
-              <input type="checkbox" name="allergens" value={value} className="sr-only" />{label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <Field label="Usual budget" hint="(₹, optional)"><input name="budget" type="number" min={1} max={1000000} step={1} inputMode="numeric" placeholder="500" className={field} /></Field>
-    </>
-  );
-}
 
 export function Welcome() {
   const [tab, setTab] = useState<Tab>("demo");
@@ -78,7 +49,7 @@ export function Welcome() {
           ))}
         </div>
         <form key={tab} onSubmit={submit} className="mt-6 space-y-4">
-          {tab === "demo" && <p className="text-muted">No sign-up. This is a demo: no real food, no payment.</p>}
+          {tab !== "login" && <p className="text-muted">{tab === "demo" && "No sign-up. "}This is a demo: no real food, no payment.</p>}
           {tab !== "demo" && (
             <>
               <Field label="Email"><input name="email" type="email" required autoComplete="email" className={field} /></Field>

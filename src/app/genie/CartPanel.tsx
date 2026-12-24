@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { api, rupees, type Cart, type Order } from "./api";
+import { useMinutesLeft } from "./useTracking";
 
 const STEPS = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
 const SAY: Record<string, string> = { PLACED: "Order placed", ACCEPTED: "Restaurant accepted", PREPARING: "Being cooked", OUT_FOR_DELIVERY: "On its way", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
 
-function Tracker({ order, onCancel, busy }: { order: Order; onCancel: () => void; busy: boolean }) {
+function Tracker({ order, demo, onCancel, busy }: { order: Order; demo: boolean; onCancel: () => void; busy: boolean }) {
+  const minutesLeft = useMinutesLeft(order.arrivesAt);
   const at = STEPS.indexOf(order.status);
   return (
     <section aria-label="Your latest order" className="rounded-2xl border border-line bg-card p-5">
@@ -17,14 +19,15 @@ function Tracker({ order, onCancel, busy }: { order: Order; onCancel: () => void
       )}
       <p className="mt-3 text-sm text-muted">
         {order.lines.map((l) => `${l.quantity} × ${l.name}`).join(", ")} for {rupees(order.total)}
-        {order.minutesLeft > 0 && `. About ${order.minutesLeft} min left.`}
+        {minutesLeft > 0 && `. About ${minutesLeft} min left.`}
+        {demo && minutesLeft > 0 && " Demo orders move 6 times faster."}
       </p>
       {order.canCancel && <button disabled={busy} onClick={onCancel} className="mt-3 text-sm font-medium text-chili underline underline-offset-4 disabled:opacity-50">Cancel this order</button>}
     </section>
   );
 }
 
-export function CartPanel({ cart, order, refresh }: { cart: Cart | null; order: Order | null; refresh: () => Promise<void> }) {
+export function CartPanel({ cart, order, demo, refresh }: { cart: Cart | null; order: Order | null; demo: boolean; refresh: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function act(method: string, path: string, body?: unknown) {
@@ -70,7 +73,7 @@ export function CartPanel({ cart, order, refresh }: { cart: Cart | null; order: 
         )}
         {error && <p role="alert" className="mt-2 text-sm text-marigold">{error}</p>}
       </section>
-      {order && <Tracker order={order} busy={busy} onCancel={() => act("POST", `/api/orders/${order.orderId}/cancel`)} />}
+      {order && <Tracker order={order} demo={demo} busy={busy} onCancel={() => act("POST", `/api/orders/${order.orderId}/cancel`)} />}
     </div>
   );
 }

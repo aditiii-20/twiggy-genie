@@ -23,7 +23,7 @@ export interface Cart {
 export interface Order {
   orderId: string;
   status: string;
-  minutesLeft: number;
+  arrivesAt: string | null;
   canCancel: boolean;
   restaurant: { name: string };
   lines: Line[];
