@@ -1,14 +1,14 @@
 # Architecture
 
-One Next.js application, one Postgres database. **Only the foundation exists today**; parts marked *planned* are the agreed design.
+One Next.js application, one Postgres database. **The foundation and the catalogue exist today**; parts marked *planned* are the agreed design.
 
 ```mermaid
 flowchart TD
   U[Browser: Genie chat, cart] --> A["Genie agent /api/chat (planned)"]
   X[Claude, Cursor, hidden tests] --> M
   A -- same MCP tools --> M["MCP server /mcp (planned)"]
-  U --> R["Commerce API /api/* (planned)"]
-  M --> D["Domain services: every rule lives here (planned)"]
+  U --> R["Commerce API /api/* (catalogue built)"]
+  M --> D["Domain services: every rule lives here"]
   R --> D
   D --> P[(Postgres)]
 ```
@@ -23,11 +23,45 @@ flowchart TD
 | API | `src/app/api/*`, `/mcp` route: parse, authenticate, call a service, format | server |
 | AI orchestration *(planned)* | `src/server/agent`: reaches commerce only through MCP tools | MCP client |
 | MCP *(planned)* | `src/server/mcp`: tool schemas and thin handlers | domain |
-| Business logic *(planned)* | `src/server/domain` | db |
+| Business logic | `src/server/domain` | db |
+| Dataset loading | `src/server/ingest`, `scripts/db-setup.ts` | domain, db |
+| HTTP parsing and errors | `src/server/http` | domain |
 | Data access | `src/server/db` | config |
 | Config, logging, health | `src/server/config`, `observability`, `health` | – |
 
 ESLint already stops `src/server` from importing `src/app`. Folders are added when they have code in them.
+
+## Database
+
+```mermaid
+erDiagram
+  cities ||--o{ restaurants : "city"
+  cuisines ||--o{ restaurants : "cuisine"
+  restaurants ||--o{ dishes : "serves"
+  dishes ||--o{ dish_allergens : "contains"
+  allergens ||--o{ dish_allergens : "is"
+  dishes {
+    text id PK "D0001, as in the dataset"
+    enum veg_type "veg, egg, nonveg"
+    bool jain_friendly "only if veg"
+    bool allergens_declared "false = unknown"
+    int price "whole rupees"
+  }
+  restaurants {
+    text id PK "R001, as in the dataset"
+    time opens_at "India time"
+    time closes_at "before opens_at = crosses midnight"
+    bool is_open
+    text untrusted_description "never shown in search"
+  }
+```
+
+- **Categories:** the dataset has only a restaurant cuisine, so there is no dish category table to fill with guesses.
+- **Diet** is two facts about the dish (`veg_type`, `jain_friendly`). What each diet allows is a rule, so it lives in code, in one place.
+- **Allergens** are rows with foreign keys, not free text: a misspelt allergen can't be stored.
+- **Unknown is not "none".** `allergens_declared` defaults to false, and such a dish is hidden from anyone with an allergy.
+
+`isSafeFor` in `src/server/domain/catalog/safety.ts` is the only definition of "this person may eat this dish". Search and menus use it as a SQL condition; `add_to_cart` will too.
 
 ## Data flow: one order *(planned)*
 
@@ -51,7 +85,8 @@ There is no list of bad phrases, because attackers just reword. Instead, the att
 | Next.js 16 | UI, REST, `/mcp`, chat | One deploy and one URL. A separate Express or FastAPI service adds CORS, a second deploy and duplicate types | Serverless: no background jobs, no in-memory state |
 | Postgres (Neon) | All state | Orders need transactions and constraints. MongoDB would move those checks into our code | Cold starts and connection limits, so a small pool and the pooled URL |
 | PGlite | Local development and tests | Real Postgres in-process: no Docker, isolated tests | One process at a time; slow first start |
-| Drizzle | Data access | Typed, close to SQL, small. Prisma is heavier for this size | Its error messages can include parameters; our logger strips them |
+| Drizzle, drizzle-kit | Data access, migrations | Typed, close to SQL, small. Prisma is heavier for this size | Its error messages can include parameters; our logger strips them |
+| tsx | Runs the setup script | Node can't resolve our `@/` imports by itself | Development only |
 | Zod 4 | Env, API and tool schemas | One schema gives validation, types and the MCP JSON Schema | Runtime cost, negligible here |
 | MCP TypeScript SDK v2 *(planned)* | `/mcp` | Stable, a fresh server per request, serves 2025-era clients too | Recent, so fewer examples; test with a real client early |
 | Vercel AI SDK *(planned)* | Genie | Streaming, tool loop, MCP client, swappable model | Another fast-moving API |

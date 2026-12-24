@@ -52,6 +52,8 @@ Per-user isolation, no secrets in the repo, reproducible evals, a public repo cr
 - 739 same-named dishes within one restaurant: act on ids, never on names.
 - Some requests have no valid answer (vegetarian dessert under ₹150 without tree nuts in Mumbai). The right result is an honest "nothing matches".
 - Intent 6 names "Spice House 7", which doesn't exist.
+- Each city has only some cuisines. There is no biryani at all in Bengaluru, Delhi or Pune, so intents 5 ("10 paneer biryanis", Pune) and 15 ("chicken biryani", Delhi) have no exact match. There are no veg desserts in Mumbai or Hyderabad.
+- 64 Bhel Puri dishes don't list gluten, though the real dish usually contains wheat. We follow the dataset and don't guess.
 - The dataset README says spice level is 1–5; the data also has 0.
 
 ## Assumptions to confirm
@@ -60,7 +62,7 @@ Per-user isolation, no secrets in the repo, reproducible evals, a public repo cr
 |---|---|---|
 | A1 | Does `open_hours` count, or only `is_open`? | Both, in India time, with a clear "opens at 18:00" error. **Risk:** a daytime hidden test may expect a night restaurant to accept an order |
 | A2 | Travel speed | Straight-line distance at 20 km/h |
-| A3 | Eval users have a city but no address | Use the city's centre |
+| A3 | Eval users have a city but no address | Use the midpoint of that city's restaurants |
 | A4 | Can a cart mix restaurants? | No, one restaurant per cart |
 | A5 | Cancel until when? | Until the restaurant starts PREPARING |
 | A6 | How does "ask again above ₹2,000" work over MCP? | The first `place_order` returns a typed "confirm high value" error; a repeat with an explicit flag succeeds |

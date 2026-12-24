@@ -34,3 +34,22 @@ Newest last. **Accepted** is in the code. **Proposed** will be settled when that
 Checked over a network connection (PGlite behind a Postgres socket): eight parallel requests, a database outage and automatic recovery. Not checked: Neon itself, TLS, Vercel.
 
 **Open:** a Content-Security-Policy belongs with the Genie UI, once we know what it loads.
+
+## Milestone 1: catalogue, 2026-12-24
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| Allergens in a join table with foreign keys | Text array on the dish | The database refuses a misspelt allergen |
+| A separate `allergens_declared` flag, default false | Treat "no rows" as "none" | Otherwise a failed import would look like a dish that is safe for everyone |
+| An untracked allergen (sesame) returns nothing, with a notice | Ignore it, or return an error | Ignoring is dangerous; the notice lets the agent explain why |
+| Unknown search parameters are an error | Ignore them, as most APIs do | `alergens=peanut` must not become a search without the allergy |
+| Load in one transaction, read everything back, compare | Trust the insert count | Counts can't see a wrong value |
+| An invalid row stops the whole load | Skip bad rows | A quietly missing dish is harder to notice than a failed load |
+| Word matching with `ILIKE` | Full-text or vector search | 3,000 short names; about 10 ms per search |
+
+**How the tests can be trusted.** The expected results come from a second, plain JavaScript version of the rules, run over the raw files (`tests/integration/support.ts`). Five faults were then put in on purpose: ignoring undeclared allergens, ignoring untracked allergens, ignoring the jain flag, a price limit off by one, and wrong midnight hours. The tests caught all five.
+
+**Problems found**
+
+- `drizzle-kit` depends on an old `esbuild` with a published advisory. An npm `override` moves it to a fixed version; `npm audit` reports nothing.
+- A test assumed Pune sells paneer biryani. It doesn't, which is how the city and cuisine gap was found.
