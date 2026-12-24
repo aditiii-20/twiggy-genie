@@ -4,7 +4,7 @@ import type { DatabaseHandle } from "@/server/db/client";
 import { cities, restaurants } from "@/server/db/schema";
 import { closedReason } from "@/server/domain/catalog/availability";
 import { getMenu } from "@/server/domain/catalog/search";
-import { india, loadedDatabase, needs, rawRestaurants, restaurantOf } from "./support";
+import { loadedDatabase, needs, rawRestaurants, restaurantOf } from "./support";
 
 let handle: DatabaseHandle;
 beforeAll(async () => void (handle = await loadedDatabase()), 60_000);
