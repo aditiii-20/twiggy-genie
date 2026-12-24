@@ -220,3 +220,23 @@ The story of the runs, and what failed, is in [evals/README.md](../evals/README.
 | Publish the lower score too | Only the final one | The first grader was wrong, and that is the useful part |
 
 **A trap we fell into:** a high score. It took reading the passing conversations to see that the grader had a hole.
+
+## Extras, 2026-12-25
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| The browser's own speech | A paid speech service | Free, no key, no audio on our server. It doesn't work in every browser, so typing always does |
+| Speak an answer only when the question was spoken | Always, or a switch | Nobody wants a website that talks unasked |
+| Hindi words in the list of what counts as a yes | Translate first | Speech recognition returns "हाँ, कर दो". A translation step would put a model in front of the gate |
+| Server-Sent Events that sleep until the next change | Polling every 10 seconds, as before; WebSockets | Instant, and five database questions per order where polling asked hundreds |
+| Status messages are shown in the chat but never sent to the model | Add them to the conversation | They would come between a preview and its yes, and break the check |
+| Demo orders move 6 times faster, and the page says so | Real time for all; fast for all | A visitor won't wait 30 minutes. For test accounts, less time to cancel could fail a judge's test |
+| Past orders go into the instructions | A new MCP tool | Five short lines. The tool list stays the one in the brief, plus `update_cart` |
+
+**Problems found**
+
+- Asked for "my usual", Genie invented a restaurant id. Our tool refused it, because the dish wasn't on that menu. Genie now gets the real id.
+- Moving to another city kept the old address, so an order in Hyderabad was headed for Bengaluru. A new city now needs a new address on the page too.
+- The new buttons squeezed the message box on phones. It has its own row there.
+
+**Not tested:** a real microphone. The page was tested with a simulated one that sends words through the same code.

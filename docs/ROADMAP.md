@@ -10,7 +10,7 @@ Deadline: **26 December 2026, 23:59 IST** ([official rules](https://acciojob.com
 | 3 | MCP server, **first live deployment** | MCP Inspector completes an order on the public URL | Done |
 | 4 | Genie chat, cart panel, tool trace (G1) | "make it two" and "swap it for something less spicy" work live | Built and tested locally; live after the next deploy |
 | 5 | Evals and fixes | 25+ intents run by script; one failure documented with its fix | Done: 40 of 40 |
-| 6 | G3 tracking, G2 memory, one bonus, final docs | Fresh clone works from the README; live checks pass | 26 Dec, if time allows |
+| 6 | G3 tracking, G2 memory, bonus features, final docs | Fresh clone works from the README; live checks pass | Built: memory, pushed tracking, voice, Hinglish, time of day. Not built: group orders, weather |
 
 **Minimum we can submit:** milestones 1–5. If time runs short, cut 6 from the right.
 

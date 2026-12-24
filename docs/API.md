@@ -78,6 +78,7 @@ With the cookie, or `Authorization: Bearer …`.
 | `POST /api/orders/preview` | – | Prices the cart. Returns a `confirmationId`, valid for 10 minutes |
 | `POST /api/orders` | `{confirmationId, highValueConfirmed?}` | **Safe to repeat:** the same id always returns the same order, with `alreadyPlaced: true` |
 | `GET /api/orders`, `GET /api/orders/{id}` | – | Status, history and minutes left |
+| `GET /api/orders/{id}/events` | – | Server-Sent Events: one `status` event at each change. `204` when the order is finished |
 | `POST /api/orders/{id}/cancel` | – | Until the restaurant starts preparing. Safe to repeat |
 
 ```mermaid

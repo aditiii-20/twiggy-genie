@@ -111,7 +111,11 @@ Emptying the cart matters: a user who previewed twice holds two valid confirmati
 
 ## Order status
 
-There is no background job. The simulator writes the time of every step when the order is placed, and status is read from those times and the clock. It can't get stuck or go backwards. Cancelling is one conditional update that includes the deadline, so it can't race with it.
+There is no background job. The simulator writes the time of every step when the order is placed, and status is read from those times and the clock. It can't get stuck or go backwards.
+
+**Live tracking** uses the same idea. `/api/orders/{id}/events` is a stream of Server-Sent Events. Because every time is known in advance, it sleeps until the next change and asks the database once, instead of polling. A stream lasts 4 minutes, below the platform's limit; the browser then reconnects by itself and says what it saw last, so nothing is repeated or lost. We chose SSE over WebSockets because messages only go one way and Vercel functions can't hold a socket.
+
+**Cancelling.** It is one conditional update that includes the deadline, so it can't race with it.
 
 ## Sessions and tokens
 
@@ -164,6 +168,10 @@ sequenceDiagram
 | `tools.ts` | Connects to our own MCP server in the same process, for one verified person |
 | `models.ts` | Several models that behave like one: the next takes over when one fails |
 | `genie.ts` | The instructions and the loop of at most 8 steps |
+
+**Memory** is the person's own orders, most frequent first, added to the instructions with a flag for whether each can still be ordered today. It is judged by today's profile, so an old favourite with a new allergy is out. It only suggests: the cart, the preview and the yes stay.
+
+**Voice** is the browser's own speech recognition and speech synthesis. The recognised sentence is sent like a typed one, so it passes the same rules. We add no audio service and store no audio, but the browser's maker may process speech on its servers, as Chrome does.
 
 **The model proposes, code decides.** The prompt asks Genie to wait for a yes, but nothing depends on it. Without a yes, `place_order` isn't in the list of tools. With one, it is the only tool, it takes no arguments, and the server fills in the confirmation the person saw.
 

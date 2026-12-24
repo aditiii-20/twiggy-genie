@@ -74,4 +74,4 @@ Per-user isolation, no secrets in the repo, reproducible evals, a public repo cr
 
 - It names no competition **track or difficulty level**. The dataset README says "Round 2, AI Engineer (Build)".
 - The [official rules](https://acciojob.com/aiopen/rules), read on 24 December, add: any AI tool is allowed and is explained in the walkthrough; solo work; a fresh repo after 21 December; submit a repo, a live link and 3 lines by 26 December, 23:59 IST; keep the live link up until 31 January.
-- Nothing says whether the dataset may be published. This has to be confirmed with the organisers, and the repo stays private until it is.
+- Nothing says whether the dataset may be published. We didn't ask the organisers. The repo stays private until just before submission, when judges need to open it.

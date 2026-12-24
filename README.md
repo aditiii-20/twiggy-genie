@@ -65,6 +65,17 @@ Open the site and choose **Try it now**: no sign-up needed. Genie finds food wit
 
 How it works is in the [architecture](ARCHITECTURE.md#genie).
 
+**Extras, all on the live site**
+
+| Feature | Try it |
+|---|---|
+| Voice, in English or Hindi | Tap the microphone and speak. A spoken question gets a spoken answer, and a spoken "yes" passes the same check. Needs Chrome, Edge or Safari |
+| Hinglish | "Bhai kuch teekha khana hai, 300 ke andar" |
+| Your usual | After a first order: "my usual, please". It still needs a preview and a yes |
+| Live tracking | The server pushes "Your food is on its way" into the chat at that moment. In a demo, orders move 6 times faster |
+| Time of day | "What should I eat right now?" |
+| Connect your own assistant | Profile → Create key, for Claude, Cursor or any MCP app |
+
 ## Evals
 
 The challenge's 40 sample requests, sent to Genie with the real model and graded by code from the real cart, the real orders and the raw dataset:
