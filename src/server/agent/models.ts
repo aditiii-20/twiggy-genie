@@ -23,7 +23,8 @@ async function startStream(model: LanguageModelV4, options: Parameters<LanguageM
   try {
     const result = await model.doStream({ ...options, abortSignal });
     const reader = result.stream.getReader();
-    const first: LanguageModelV4StreamPart[] = [];
+    // Says which of the models answered, for the evals.
+    const first: LanguageModelV4StreamPart[] = [{ type: "response-metadata", modelId: model.modelId }];
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;

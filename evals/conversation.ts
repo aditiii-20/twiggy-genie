@@ -4,6 +4,7 @@ export interface Turn {
   text: string;
   tools: { name: string; input: Record<string, unknown>; output: Record<string, unknown> }[];
   ms: number;
+  usage: { models: string[]; inputTokens: number; outputTokens: number };
 }
 
 /** Talks to Genie over HTTP exactly as the website does, as a fresh test user. */
@@ -48,10 +49,12 @@ export class Conversation {
       text: answer.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("\n").trim(),
       tools: answer.parts.flatMap((p) => (p.type === "dynamic-tool" ? [{ name: p.toolName, input: (p.input ?? {}) as Record<string, unknown>, output: ("output" in p ? p.output : {}) as Record<string, unknown> }] : [])),
       ms: Math.round(performance.now() - startedAt),
+      usage: { models: [], inputTokens: 0, outputTokens: 0, ...(answer.metadata as object | undefined) },
     };
   }
 
-  async get(path: string) {
-    return (await this.send(`${this.site}${path}`, { headers: { Authorization: `Bearer ${this.token}` } })).json();
+  /** What the server really holds, as opposed to what Genie says. */
+  async get<T>(path: string): Promise<T> {
+    return (await this.send(`${this.site}${path}`, { headers: { Authorization: `Bearer ${this.token}` } })).json() as Promise<T>;
   }
 }

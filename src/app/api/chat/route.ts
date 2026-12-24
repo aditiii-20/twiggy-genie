@@ -32,12 +32,18 @@ export async function POST(request: Request) {
     const { messages } = await readJson(request, body);
     await limitRate(db, "chat-minute", diner.userId, now);
     await limitRate(db, "chat-day", diner.userId, now);
+    const models: string[] = [];
     const result = await runGenie(db, diner, messages as unknown as UIMessage[], model, now, request.signal);
     stream = createUIMessageStreamResponse({
       headers: { "Cache-Control": "no-store" },
       stream: toUIMessageStream({
         stream: result.stream,
         sendReasoning: false,
+        // For the evals: what this answer took. Nothing secret, and the page ignores it.
+        messageMetadata: ({ part }) => {
+          if (part.type === "finish-step") models.push(part.response.modelId);
+          if (part.type === "finish") return { models, inputTokens: part.totalUsage.inputTokens, outputTokens: part.totalUsage.outputTokens };
+        },
         // The real reason goes to our log. A model provider's error text can contain account details.
         onError: (error) => {
           log("error", "genie.failed", { error });
