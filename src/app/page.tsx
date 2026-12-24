@@ -15,13 +15,15 @@ function Status({ label, ok, detail }: { label: string; ok: boolean; detail: str
 export default async function Home() {
   const { checks } = await checkReadiness();
   const { ok, latencyMs } = checks.database;
+  const { catalog } = checks;
   return (
     <main className="mx-auto max-w-xl px-6 py-20">
       <h1 className="text-4xl font-semibold tracking-tight">Twiggy Genie</h1>
       <p className="mt-3 text-lg text-muted">Order food from any AI assistant, over MCP. Ordering isn’t available yet.</p>
       <dl className="mt-10 border-t border-line">
         <Status label="Web server" ok detail="Running" />
-        <Status label="Database" ok={ok} detail={ok ? `Connected, ${latencyMs} ms` : "Not reachable. Check DATABASE_URL and the server log."} />
+        <Status label="Database" ok={ok} detail={ok ? `Connected, ${latencyMs} ms` : "Not ready. Run npm run db:setup, or see the server log."} />
+        <Status label="Menu data" ok={catalog.ok} detail={catalog.ok ? `${catalog.dishes.toLocaleString("en-IN")} dishes` : "Not loaded"} />
       </dl>
     </main>
   );
