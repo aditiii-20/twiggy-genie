@@ -16,8 +16,7 @@ const ORDER_OF: Record<OrderStatus, number> = { PLACED: 0, ACCEPTED: 1, PREPARIN
  * the order is placed, so this waits for the next one and doesn't keep asking the database.
  */
 export async function GET(request: Request, { params }: RouteContext<"/api/orders/[id]/events">) {
-  let stream: Response | undefined;
-  const refused = await respond("GET /api/orders/[id]/events", async () => {
+  return respond("GET /api/orders/[id]/events", async () => {
     const db = getDb();
     const now = new Date();
     const { userId } = await requireDiner(request, db, now);
@@ -27,8 +26,7 @@ export async function GET(request: Request, { params }: RouteContext<"/api/order
     // After a reconnect the browser says what it saw last, so nothing is repeated or missed.
     let seen = Number(request.headers.get("last-event-id") ?? -1);
     if (order.nextChangeAt === null && ORDER_OF[order.status] <= seen) {
-      stream = new Response(null, { status: 204 }); // tells the browser to stop reconnecting
-      return;
+      return new Response(null, { status: 204 }); // tells the browser to stop reconnecting
     }
 
     const closeAt = Date.now() + OPEN_FOR_MS;
@@ -65,7 +63,6 @@ export async function GET(request: Request, { params }: RouteContext<"/api/order
         }
       },
     });
-    stream = new Response(body, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } });
+    return new Response(body, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } });
   });
-  return stream ?? refused;
 }

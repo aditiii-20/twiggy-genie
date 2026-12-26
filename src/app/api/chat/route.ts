@@ -22,9 +22,8 @@ const body = z.object({
     .refine((all) => (all.at(-1)?.parts ?? []).every((p) => typeof p.text !== "string" || p.text.length <= MAX_TEXT), `messages can have at most ${MAX_TEXT} characters`),
 });
 
-export async function POST(request: Request) {
-  let stream: Response | undefined;
-  const refused = await respond("POST /api/chat", async () => {
+export function POST(request: Request) {
+  return respond("POST /api/chat", async () => {
     const now = new Date();
     const db = getDb();
     const diner = await requireDiner(request, db, now);
@@ -34,7 +33,7 @@ export async function POST(request: Request) {
     await limitRate(db, "chat-day", diner.userId, now);
     const models: string[] = [];
     const result = await runGenie(db, diner, messages as unknown as UIMessage[], model, now, request.signal);
-    stream = createUIMessageStreamResponse({
+    return createUIMessageStreamResponse({
       headers: { "Cache-Control": "no-store" },
       stream: toUIMessageStream({
         stream: result.stream,
@@ -52,5 +51,4 @@ export async function POST(request: Request) {
       }),
     });
   });
-  return stream ?? refused;
 }

@@ -138,6 +138,16 @@ describe("pushed tracking", () => {
     expect((await open(stranger, "nonsense")).status).toBe(404);
   });
 
+  it("logs nothing as an error when all is well", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { diner, token } = await signIn();
+    const { id } = await quickOrder(diner);
+    await read(await open(token, id));
+    expect((await open(token, id, { "last-event-id": "4" })).status).toBe(204);
+    expect(logged.mock.calls).toEqual([]);
+    logged.mockRestore();
+  });
+
   it("stops when the person leaves", async () => {
     const { diner, token } = await signIn();
     const id = await order(diner, a.id);

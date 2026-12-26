@@ -45,10 +45,11 @@ export class WithCookie {
   ) {}
 }
 
-/** Runs a handler; expected failures become typed errors and bugs become an opaque, logged 500. */
+/** Runs a handler and sends what it returns as JSON, unless it is a response already; expected failures become typed errors and bugs become an opaque, logged 500. */
 export async function respond(route: string, work: () => Promise<unknown>): Promise<Response> {
   try {
     const result = await work();
+    if (result instanceof Response) return result; // a stream
     return result instanceof WithCookie ? send(result.body, 200, { "Set-Cookie": result.cookie }) : send(result);
   } catch (error) {
     if (error instanceof DomainError) {

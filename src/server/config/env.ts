@@ -35,10 +35,13 @@ const schema = z
       .optional(),
     /** Genie's model provider. Without it the chat says it is unavailable; everything else works. */
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(20, "doesn't look like a key").optional(),
-    /** Tried in this order. The next one takes over when one is overloaded, slow or out of quota. */
+    /**
+     * Tried in this order. The next one takes over when one is overloaded, slow or out of quota.
+     * On the free tier the largest model rarely answers, so it comes last: see evals/README.md.
+     */
     GENIE_MODELS: z
       .string()
-      .default("gemini-4-helium,gemini-3.5-flash-lite,gemini-3.1-flash-lite")
+      .default("gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-4-helium")
       .transform((list) => list.split(",").map((m) => m.trim()).filter(Boolean))
       .refine((list) => list.length > 0, "needs at least one model"),
     /** How many times faster than real life orders move. Above 1, there is less time to cancel. */
