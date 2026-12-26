@@ -251,7 +251,8 @@ The first design worked, but it was plain and didn't make anyone hungry. It was 
 | Decision | Alternatives | Why |
 |---|---|---|
 | The feel of a food delivery app: orange, round dishes, restaurant cards | Our first design; a copy of a known app | People already know how to use it. The name, logo, pictures, words and code are ours |
-| Food drawn in code (`Art.tsx`) | Stock photos, emoji, generated images | Nothing to download or license, and every dish type in the dataset has a picture |
+| Real food photos from Wikimedia Commons, credited on `/credits` | Food drawn in code (built first); photos from Swiggy or Zomato; generated images | The drawings looked vague, so they were replaced after seeing them. These photos have open licences. A delivery app's photos belong to someone else |
+| The 44 photos are small files in the repo (1.3 MB) | Loading them from Wikimedia | They still show if the other site is down, and the security policy keeps allowing only our own images |
 | Dishes on the start page come from the server | A fixed list | Only what is open now and safe for this person. A fixed list would offer dosa in Delhi, where nobody sells it |
 | "Pick this" on a restaurant card writes a chat message | Adding to the cart directly | One way to order, with the same checks |
 | Jokes in headings only | Jokes everywhere | Allergy warnings, totals and errors have to be plain |

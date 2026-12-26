@@ -1,4 +1,4 @@
-import { DishArt } from "./Art";
+import { DishPhoto } from "./Art";
 import { rupees } from "./api";
 
 export interface PreviewData {
@@ -27,7 +27,7 @@ export function Preview({ data, active, onSay }: { data: PreviewData; active: bo
       <ul className="mt-3 space-y-2">
         {data.items.map((i) => (
           <li key={i.dish_id} className="flex items-center gap-3">
-            <DishArt name={i.name} className="size-12 shrink-0" />
+            <DishPhoto name={i.name} className="size-14 shrink-0 rounded-xl" />
             <span className="flex-1 font-medium"><span className="tabular-nums">{i.quantity} ×</span> {i.name}</span>
             <span className="tabular-nums">{rupees(i.quantity * i.unit_price)}</span>
           </li>

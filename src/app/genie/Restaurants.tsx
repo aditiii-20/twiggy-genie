@@ -1,4 +1,4 @@
-import { DishArt } from "./Art";
+import { DishPhoto } from "./Art";
 import { rupees } from "./api";
 
 /** The part of the search tool's answer that the cards show. */
@@ -22,8 +22,8 @@ export function Restaurants({ data, active, onSay }: { data: Found; active: bool
         const dish = r.top_matches[0]!;
         return (
           <li key={r.restaurant_id} className="flex w-52 shrink-0 flex-col overflow-hidden rounded-2xl bg-card shadow-plate">
-            <div className="relative bg-cream py-3">
-              <DishArt name={dish.name} className="mx-auto size-24" />
+            <div className="relative bg-cream">
+              <DishPhoto name={dish.name} className="mx-auto h-36 w-full" />
               <span className="absolute bottom-2 left-2 rounded-md bg-ink px-2 py-0.5 text-xs font-bold text-white">{r.fastest_eta_minutes} min</span>
             </div>
             <div className="flex flex-1 flex-col p-3">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DishArt, Scooter } from "./Art";
+import { DishPhoto, Scooter } from "./Art";
 import { api, rupees, type Cart, type Order } from "./api";
 import { useMinutesLeft } from "./useTracking";
 
@@ -65,7 +65,7 @@ export function CartPanel({ cart, order, demo, refresh }: { cart: Cart | null; o
             <ul className="mt-3 space-y-3">
               {cart.items.map((i) => (
                 <li key={i.dishId} className="settle flex items-center gap-3">
-                  <DishArt name={i.name} className="size-11 shrink-0" />
+                  <DishPhoto name={i.name} className="size-12 shrink-0 rounded-xl" />
                   <span className="min-w-0 flex-1 font-medium leading-tight">{i.name}<br /><span className="text-sm font-normal tabular-nums text-muted">{rupees(i.unitPrice * i.quantity)}</span></span>
                   <span className="flex shrink-0 items-center rounded-xl border border-ok font-bold text-ok">
                     <button aria-label={i.quantity === 1 ? `Remove ${i.name}` : `One less ${i.name}`} disabled={busy} onClick={() => act("PUT", `/api/cart/items/${i.dishId}`, { quantity: i.quantity - 1 })} className="h-9 w-8 disabled:opacity-50">−</button>

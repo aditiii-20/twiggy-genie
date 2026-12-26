@@ -4,7 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type DynamicToolUIPart, type UIMessage } from "ai";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DishArt, GenieArt, Logo } from "./Art";
+import { DishPhoto, GenieArt, Logo } from "./Art";
 import { api, describeError, rupees, type Cart, type Order, type Profile } from "./api";
 import { CartPanel } from "./CartPanel";
 import { Preview, SecondYes, type PreviewData } from "./Preview";
@@ -188,7 +188,7 @@ export function Genie({ userId, profile: initialProfile, cravings }: { userId: s
                       {cravings.map((dish) => (
                         <li key={dish} className="shrink-0">
                           <button onClick={() => say(`I’d like ${dish}`)} className="group w-24 rounded-2xl p-1 text-center text-sm font-semibold leading-tight">
-                            <DishArt name={dish} className="mx-auto mb-1.5 size-20 transition-transform group-hover:-rotate-12 group-hover:scale-110" />{dish}
+                            <DishPhoto name={dish} className="mx-auto mb-1.5 size-20 rounded-full transition-transform group-hover:scale-110" />{dish}
                           </button>
                         </li>
                       ))}

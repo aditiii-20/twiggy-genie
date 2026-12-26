@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { api } from "./api";
-import { DishArt, GenieArt, Logo } from "./Art";
+import { DishPhoto, GenieArt, Logo } from "./Art";
 import { Field, field, FoodFields } from "./FoodFields";
 
 const TABS = [["demo", "Try it now"], ["register", "Create account"], ["login", "Log in"]] as const;
@@ -90,7 +90,7 @@ export function Welcome() {
               </div>
               <form key={tab} onSubmit={submit} className="mt-5 space-y-4">
                 {wish && (
-                  <p className="flex items-center gap-3 rounded-2xl bg-cream px-3 py-2 font-medium"><DishArt name={wish} className="size-10 shrink-0" /><span className="flex-1">Craving {wish}</span><button type="button" onClick={() => setWish(null)} className="text-sm font-semibold text-chili-dark underline underline-offset-4">Clear</button></p>
+                  <p className="flex items-center gap-3 rounded-2xl bg-cream px-3 py-2 font-medium"><DishPhoto name={wish} className="size-10 shrink-0 rounded-full" /><span className="flex-1">Craving {wish}</span><button type="button" onClick={() => setWish(null)} className="text-sm font-semibold text-chili-dark underline underline-offset-4">Clear</button></p>
                 )}
                 {tab !== "login" && <p className="text-muted">{tab === "demo" && "No sign-up. "}This is a demo: no real food, no payment.</p>}
                 {tab !== "demo" && (
@@ -116,7 +116,7 @@ export function Welcome() {
           {CRAVINGS.map(([pun, dish]) => (
             <li key={dish}>
               <button onClick={() => { setWish(dish); show(tab === "login" ? "login" : tab); }} aria-label={`${dish}: ${pun}`} className="group w-full rounded-3xl p-2 text-center">
-                <DishArt name={dish} className="mx-auto size-32 transition-transform group-hover:-rotate-12 group-hover:scale-105" />
+                <DishPhoto name={dish} className="mx-auto size-36 rounded-full shadow-plate transition-transform group-hover:scale-105" />
                 <span className="mt-2 block font-display text-lg font-bold leading-tight">{pun}</span>
                 <span className="text-sm text-muted">{dish}</span>
               </button>
@@ -144,7 +144,7 @@ export function Welcome() {
       <footer className="bg-ink text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 sm:px-8">
           <Logo />
-          <p className="max-w-md text-white/80">Also takes orders from Claude, Cursor and any other MCP app. A project for India AI Open 2026: no real restaurants, food or payments.</p>
+          <p className="max-w-md text-white/80">Also takes orders from Claude, Cursor and any other MCP app. A project for India AI Open 2026: no real restaurants, food or payments. <a href="/credits" className="underline underline-offset-4">Photo credits</a></p>
         </div>
       </footer>
     </main>
