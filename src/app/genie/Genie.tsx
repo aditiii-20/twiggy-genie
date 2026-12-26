@@ -3,17 +3,26 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type DynamicToolUIPart, type UIMessage } from "ai";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { DishArt, GenieArt, Logo } from "./Art";
 import { api, describeError, rupees, type Cart, type Order, type Profile } from "./api";
 import { CartPanel } from "./CartPanel";
 import { Preview, SecondYes, type PreviewData } from "./Preview";
 import { RichText } from "./RichText";
+import { Restaurants, type Found } from "./Restaurants";
 import { Settings } from "./Settings";
 import { TraceStep } from "./Trace";
 import { useTracking, type News } from "./useTracking";
 import { LANGUAGES, speak, stopSpeaking, useVoice, type Language } from "./useVoice";
 
 const DIET: Record<string, string> = { veg: "Vegetarian", jain: "Jain", eggetarian: "Eats eggs, no meat", nonveg: "Eats everything" };
-const IDEAS = ["Something spicy under ₹300, within 30 minutes", "A light dinner for two", "Kuch meetha chahiye, 200 ke andar", "What’s good near me right now?"];
+const IDEAS: [title: string, wish: string][] = [
+  ["Some like it hot", "Something spicy under ₹300, within 30 minutes"],
+  ["Table for chew", "A light dinner for two"],
+  ["Meetha at first sight", "Kuch meetha chahiye, 200 ke andar"],
+  ["Surprise my fries", "What’s good near me right now?"],
+];
+const USUAL: [string, string] = ["Déjà food", "My usual, please"];
 
 const isTool = (p: UIMessage["parts"][number]): p is DynamicToolUIPart => p.type === "dynamic-tool";
 const finishedTools = (messages: UIMessage[]) => messages.reduce((n, m) => n + m.parts.filter((p) => isTool(p) && p.state === "output-available").length, 0);
@@ -28,17 +37,22 @@ function readError(error: Error): string {
 
 function Message({ message, active, onSay }: { message: UIMessage; active: boolean; onSay: (text: string) => void }) {
   if (message.role === "user") {
-    return <div className="settle ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-marigold/35 px-4 py-2.5">{message.parts.map((p) => (p.type === "text" ? p.text : "")).join("")}</div>;
+    return <div className="settle ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-chili px-4 py-2.5 text-white">{message.parts.map((p) => (p.type === "text" ? p.text : "")).join("")}</div>;
   }
   const tools = message.parts.filter(isTool);
   const lastPreview = tools.findLast((t) => t.toolName === "preview_order" && t.state === "output-available" && !(t.output as { error?: unknown }).error);
+  const search = lastPreview ? undefined : tools.findLast((t) => t.toolName === "search_restaurants" && t.state === "output-available" && ((t.output as Found).restaurants?.length ?? 0) > 0);
   const askedAgain = tools.findLast((t) => t.toolName === "place_order" && t.state === "output-available" && (t.output as { error?: { code: string } }).error?.code === "HIGH_VALUE_NOT_CONFIRMED");
   return (
-    <div className="space-y-2">
+    <div className="flex gap-3">
+      <GenieArt className="hidden size-10 shrink-0 rounded-full bg-cream p-1 sm:block" />
+      <div className="min-w-0 flex-1 space-y-2">
       {tools.length > 0 && <div className="border-l-2 border-line pl-3">{tools.map((t) => <TraceStep key={t.toolCallId} part={t} />)}</div>}
       {lastPreview?.state === "output-available" && <Preview data={lastPreview.output as PreviewData} active={active && !askedAgain} onSay={onSay} />}
       {message.parts.map((p, i) => (p.type === "text" && p.text.trim() ? <RichText key={i} text={p.text} /> : null))}
+      {search?.state === "output-available" && <Restaurants data={search.output as Found} active={active} onSay={onSay} />}
       {active && askedAgain?.state === "output-available" && <SecondYes total={(askedAgain.output as { error: { details: { total: number } } }).error.details.total} onSay={onSay} />}
+      </div>
     </div>
   );
 }
@@ -52,7 +66,8 @@ const Notes = ({ notes }: { notes: Note[] }) =>
     <p key={n.key} className="settle flex items-center gap-2 font-medium text-ok"><span aria-hidden className="size-2 rounded-full bg-ok" />{n.text}</p>
   ));
 
-export function Genie({ userId, profile: initialProfile }: { userId: string; profile: Profile }) {
+export function Genie({ userId, profile: initialProfile, cravings }: { userId: string; profile: Profile; cravings: string[] }) {
+  const router = useRouter();
   const [profile, setProfile] = useState(initialProfile);
   const [settings, setSettings] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -96,6 +111,14 @@ export function Genie({ userId, profile: initialProfile }: { userId: string; pro
       if (old) setMessages(JSON.parse(old) as UIMessage[]);
     } catch {}
   }, [saved, setMessages]);
+  // A dish picked on the front page waits in the message box. Nothing is sent until the person sends it.
+  useEffect(() => {
+    const wish = sessionStorage.getItem("genie:wish");
+    if (wish === null) return;
+    sessionStorage.removeItem("genie:wish");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows it, so it can't be the first state
+    setInput(wish);
+  }, []);
   useEffect(() => {
     if (status !== "ready" || messages.length === 0) return;
     try {
@@ -131,29 +154,55 @@ export function Genie({ userId, profile: initialProfile }: { userId: string; pro
 
   const count = cart?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
   return (
-    <div className="mx-auto flex h-dvh max-w-6xl flex-col px-4 sm:px-6">
-      <header className="flex items-center justify-between gap-4 border-b border-line py-3">
-        <p className="font-display text-2xl font-bold">Twiggy <span className="text-chili">Genie</span></p>
+    <div className="flex h-dvh flex-col">
+      <header className="z-10 shadow-plate">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+        <Logo />
         <div className="flex items-center gap-4 text-sm">
-          <p className="hidden text-muted sm:block">
-            {DIET[profile.diet]}{profile.allergens.length > 0 && `, no ${profile.allergens.join(", ").replaceAll("_", " ")}`}, {profile.city}
+          <p className="hidden rounded-full bg-cream px-4 py-1.5 sm:block">
+            <span className="font-semibold">{profile.city}</span> · {DIET[profile.diet]}{profile.allergens.length > 0 && `, no ${profile.allergens.join(", ").replaceAll("_", " ")}`}
           </p>
-          <button onClick={() => setSettings(true)} className="font-medium underline underline-offset-4">Profile</button>
-          <button onClick={leave} className="font-medium underline underline-offset-4">{profile.email ? "Log out" : "Leave demo"}</button>
+          <button onClick={() => setSettings(true)} className="font-semibold hover:text-chili">Profile</button>
+          <button onClick={leave} className="font-semibold hover:text-chili">{profile.email ? "Log out" : "Leave demo"}</button>
+        </div>
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-8 lg:grid-cols-[1fr_21rem]">
-        <main className="flex min-h-0 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto py-6 pr-1">
+      <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_21rem]">
+        <main className="flex min-h-0 min-w-0 flex-col">
+          <div className="relative min-h-0 flex-1 overflow-y-auto py-6 pr-1">
             {messages.length === 0 ? (
-              <div className="pt-6 sm:pt-12">
-                <h1 className="max-w-md font-display text-4xl font-semibold leading-tight sm:text-5xl">What do you feel like eating?</h1>
-                <p className="mt-3 max-w-md text-muted">I only show food that fits your diet and allergies, and I never order until you say yes.</p>
-                <ul className="mt-8 flex flex-wrap gap-2">
-                  {[...(order ? ["My usual, please"] : []), ...IDEAS].map((idea) => <li key={idea}><button onClick={() => say(idea)} className="rounded-full border border-ink/25 bg-card px-4 py-2 text-left hover:border-ink">{idea}</button></li>)}
+              <div>
+                <div className="flex items-center gap-4 overflow-hidden rounded-3xl bg-flame pl-6 pr-4 pt-5 text-white sm:pl-9">
+                  <div className="flex-1 pb-6">
+                    <h1 className="font-display text-4xl font-extrabold leading-none sm:text-5xl">Your wish is my korma.</h1>
+                    <p className="mt-2 max-w-sm text-xl font-bold leading-snug">Name a craving. I’ll cook up a plan.</p>
+                  </div>
+                  <GenieArt className="-mb-3 w-28 shrink-0 sm:w-40" />
+                </div>
+                {cravings.length > 0 ? (
+                  <section aria-labelledby="cravings" className="mt-7">
+                    <h2 id="cravings" className="font-display text-2xl font-bold leading-tight">Give in to paneer pressure</h2>
+                    <p className="text-muted">Open now in {profile.city}, and fine for your diet and allergies.</p>
+                    <ul className="shelf -mx-1 mt-4 gap-2 pb-2">
+                      {cravings.map((dish) => (
+                        <li key={dish} className="shrink-0">
+                          <button onClick={() => say(`I’d like ${dish}`)} className="group w-24 rounded-2xl p-1 text-center text-sm font-semibold leading-tight">
+                            <DishArt name={dish} className="mx-auto mb-1.5 size-20 transition-transform group-hover:-rotate-12 group-hover:scale-110" />{dish}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : (
+                  profile.untrackedAllergens.length === 0 && <p className="mt-7 max-w-md text-lg">The tandoors are snoozing: nothing that fits your diet is open in {profile.city} right now.</p>
+                )}
+                {profile.untrackedAllergens.length > 0 && <p className="mt-7 max-w-md font-medium text-bad">We have no data on {profile.untrackedAllergens.join(", ")}, so we can’t call any dish safe for you. Genie won’t be able to order.</p>}
+                <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {[...(order ? [USUAL] : []), ...IDEAS].map(([title, wish]) => (
+                    <li key={wish}><button onClick={() => say(wish)} className="h-full w-full rounded-2xl border border-line px-4 py-3 text-left hover:border-chili hover:bg-cream"><span className="block font-display text-lg font-bold leading-tight">{title}</span><span className="text-muted">{wish}</span></button></li>
+                  ))}
                 </ul>
-                {profile.untrackedAllergens.length > 0 && <p className="mt-6 max-w-md text-chili">We have no data on {profile.untrackedAllergens.join(", ")}, so we can’t call any dish safe for you. Genie won’t be able to order.</p>}
               </div>
             ) : (
               <div className="max-w-2xl space-y-6" aria-live="polite" aria-busy={working}>
@@ -163,7 +212,7 @@ export function Genie({ userId, profile: initialProfile }: { userId: string; pro
                     <Notes notes={notes.filter((n) => n.after === m.id)} />
                   </Fragment>
                 ))}
-                {status === "submitted" && <p className="animate-pulse text-muted">Genie is thinking…</p>}
+                {status === "submitted" && <p className="animate-pulse text-muted">Genie is stirring the pot…</p>}
               </div>
             )}
             {messages.length === 0 && <div className="mt-8"><Notes notes={notes} /></div>}
@@ -172,15 +221,15 @@ export function Genie({ userId, profile: initialProfile }: { userId: string; pro
           </div>
 
           <div className="pb-4">
-            <button onClick={() => setCartOpen(!cartOpen)} aria-expanded={cartOpen} className="mb-2 flex w-full justify-between rounded-xl bg-ink px-4 py-2.5 font-medium text-paper lg:hidden">
-              <span>{count === 0 ? "Your cart is empty" : `${count} in your cart`}{moving && " · order on its way"}</span>
+            <button onClick={() => setCartOpen(!cartOpen)} aria-expanded={cartOpen} className="mb-2 flex w-full justify-between rounded-xl bg-ok px-4 py-2.5 font-semibold text-white lg:hidden">
+              <span>{count === 0 ? "Your cart is running on empty" : `${count} in your cart`}{moving && " · order on its way"}</span>
               <span className="tabular-nums">{cart && count > 0 ? rupees(cart.total) : ""} {cartOpen ? "▾" : "▴"}</span>
             </button>
             {cartOpen && <div className="mb-3 max-h-[50dvh] overflow-y-auto lg:hidden"><CartPanel cart={cart} order={order} demo={profile.email === null} refresh={refresh} /></div>}
             {voice.problem && <p role="alert" className="mb-2 text-sm font-medium text-bad">{voice.problem}</p>}
-            <form onSubmit={(e) => { e.preventDefault(); say(input); }} className="flex flex-wrap items-end justify-end gap-2 rounded-2xl border-2 border-ink bg-card p-2 sm:flex-nowrap has-[textarea:focus-visible]:outline-3 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-marigold">
+            <form onSubmit={(e) => { e.preventDefault(); say(input); }} className="flex flex-wrap items-end justify-end gap-2 rounded-2xl border border-line bg-card p-2 shadow-plate sm:flex-nowrap has-[textarea:focus-visible]:border-chili has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-chili">
               <label htmlFor="say" className="sr-only">Message to Genie</label>
-              <textarea id="say" rows={1} maxLength={1000} value={voice.listening ? voice.heard : input} readOnly={voice.listening} onChange={(e) => setInput(e.target.value)} placeholder={voice.listening ? "Listening…" : "Tell Genie what you’d like"}
+              <textarea id="say" rows={1} maxLength={1000} value={voice.listening ? voice.heard : input} readOnly={voice.listening} onChange={(e) => setInput(e.target.value)} placeholder={voice.listening ? "Listening…" : "Make a wish: something spicy under ₹300?"}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); say(input); } }}
                 className="field-sizing-content max-h-32 min-h-10 basis-full resize-none sm:basis-0 sm:grow bg-transparent px-2 py-2 outline-none! placeholder:text-muted" />
               {voice.supported && !working && (
@@ -203,9 +252,9 @@ export function Genie({ userId, profile: initialProfile }: { userId: string; pro
             </form>
           </div>
         </main>
-        <aside className="hidden overflow-y-auto py-6 lg:block"><CartPanel cart={cart} order={order} demo={profile.email === null} refresh={refresh} /></aside>
+        <aside className="relative -mx-4 hidden overflow-y-auto px-4 py-6 lg:block"><CartPanel cart={cart} order={order} demo={profile.email === null} refresh={refresh} /></aside>
       </div>
-      {settings && <Settings profile={profile} onClose={() => setSettings(false)} onSaved={(next) => { setProfile(next); void refresh(); }} />}
+      {settings && <Settings profile={profile} onClose={() => setSettings(false)} onSaved={(next) => { setProfile(next); void refresh(); router.refresh(); }} />}
     </div>
   );
 }

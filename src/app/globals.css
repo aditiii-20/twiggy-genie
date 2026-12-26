@@ -1,18 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #fff8ec;
-  --color-card: #fffdf8;
-  --color-ink: #1b1030;
-  --color-muted: #5d5470;
-  --color-line: #e6d9c3;
-  --color-chili: #b8321a;
-  --color-chili-dark: #96260f;
-  --color-marigold: #f5b42c;
-  --color-ok: #14694a;
+  --color-paper: #ffffff;
+  --color-card: #ffffff;
+  --color-cream: #fff3ea;
+  --color-ink: #2a1208;
+  --color-muted: #6f5a50;
+  --color-line: #f0dfd3;
+  --color-flame: #f4511e;
+  --color-chili: #d63f05;
+  --color-chili-dark: #b83404;
+  --color-marigold: #ffb627;
+  --color-ok: #1c7a45;
   --color-bad: #b3261e;
   --font-sans: var(--font-body), system-ui, sans-serif;
   --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
+  --shadow-plate: 0 1px 2px rgb(42 18 8 / 0.06), 0 8px 24px rgb(42 18 8 / 0.1);
 }
 
 body {
@@ -21,17 +24,30 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-marigold);
+  outline: 3px solid var(--color-ink);
   outline-offset: 2px;
 }
 
-/* The order ticket: a kitchen slip with a torn lower edge. */
+/* The bill: a paper slip with a torn lower edge. The shadow sits on a wrapper, because a mask would cut it off. */
+.slip {
+  filter: drop-shadow(0 1px 2px rgb(42 18 8 / 0.12)) drop-shadow(0 8px 18px rgb(42 18 8 / 0.1));
+}
 .ticket {
   --tooth: 9px;
   padding-bottom: calc(var(--tooth) + 1.25rem);
   mask:
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--tooth)) var(--tooth) repeat-x,
     linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--tooth)) no-repeat;
+}
+
+/* A row to swipe, or to scroll with a mouse. */
+.shelf {
+  display: flex;
+  overflow-x: auto;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #dcc3b3 transparent;
 }
 
 @keyframes settle {
@@ -42,6 +58,16 @@ body {
 }
 .settle {
   animation: settle 0.25s ease-out;
+}
+
+@keyframes waft {
+  50% {
+    transform: translateY(-7px) rotate(1.5deg);
+  }
+}
+.waft {
+  animation: waft 4.5s ease-in-out infinite;
+  transform-origin: 50% 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {

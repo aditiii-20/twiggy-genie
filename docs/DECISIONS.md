@@ -243,3 +243,17 @@ The story of the runs, and what failed, is in [evals/README.md](../evals/README.
 - The model we preferred was the least reliable one. In the third eval run it failed 17 times and answered once, so it now comes last. See [the evals](../evals/README.md#what-happened).
 
 **Not tested:** a real microphone. The page was tested with a simulated one that sends words through the same code.
+
+## A new look, 2026-12-26
+
+The first design worked, but it was plain and didn't make anyone hungry. It was replaced the evening before submission, without changing a rule, a tool or an endpoint.
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| The feel of a food delivery app: orange, round dishes, restaurant cards | Our first design; a copy of a known app | People already know how to use it. The name, logo, pictures, words and code are ours |
+| Food drawn in code (`Art.tsx`) | Stock photos, emoji, generated images | Nothing to download or license, and every dish type in the dataset has a picture |
+| Dishes on the start page come from the server | A fixed list | Only what is open now and safe for this person. A fixed list would offer dosa in Delhi, where nobody sells it |
+| "Pick this" on a restaurant card writes a chat message | Adding to the cart directly | One way to order, with the same checks |
+| Jokes in headings only | Jokes everywhere | Allergy warnings, totals and errors have to be plain |
+
+**Problem found:** hidden text for screen readers escaped the scrolling chat and gave the whole page a second scrollbar.

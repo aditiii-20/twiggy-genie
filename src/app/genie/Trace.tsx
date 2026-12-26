@@ -50,7 +50,7 @@ export function TraceStep({ part }: { part: DynamicToolUIPart }) {
           {details && <span>: {details}</span>}
           {refusal ? <span className="text-bad"> — {refusal.message}</span> : output && found(part.toolName, output) && <span> → {found(part.toolName, output)}</span>}
         </span>
-        <span aria-hidden className="ml-auto shrink-0 text-xs underline decoration-line underline-offset-2 group-open:hidden">details</span>
+        <span aria-hidden className="ml-auto shrink-0 text-xs underline decoration-muted/50 underline-offset-2 group-open:hidden">details</span>
       </summary>
       <div className="mb-2 ml-4 mt-1 overflow-hidden rounded-lg border border-line bg-card">
         <p className="border-b border-line px-3 py-1.5 font-mono text-xs">{part.toolName}</p>
