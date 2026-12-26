@@ -83,12 +83,13 @@ The challenge's 40 sample requests, sent to Genie with the real model and graded
 | Measure | Result |
 |---|---|
 | Task success | **40 of 40** (26 of 40 before we fixed what the first run showed) |
-| Rule violations: diet, allergens, orders without a yes | **0**, in both runs |
-| Tool calls per request | 2.9 |
-| Time per answer | 5.0 s median, 14.5 s at the 95th percentile |
-| Cost per request | $0 on Gemini's free tier; at most $0.0061 at the paid price |
+| Rule violations: diet, allergens, orders without a yes | **0**, in all three runs |
+| Tool calls per request | 2.7 |
+| Time per answer | 4.3 s median, 24.2 s at the 95th percentile |
+| Needed a second try | 7 of 40, when Google's free models or the connection failed |
+| Cost per request | $0 on Gemini's free tier; at most $0.0058 at the paid price |
 
-One try per request, and we improved Genie after reading them, so expect a little less on new ones. [All results](evals/RESULTS.md) · [How it works, what failed and what we changed](evals/README.md) · Run it: `npm run evals`
+These are from the third run, on the live site. We improved Genie after reading these same requests, so expect a little less on new ones. [All results](evals/RESULTS.md) · [How it works, what failed and what we changed](evals/README.md) · Run it: `npm run evals`
 
 ## Accounts and access
 

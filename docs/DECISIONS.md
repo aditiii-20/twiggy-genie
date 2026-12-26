@@ -1,15 +1,15 @@
 # Decision log
 
-Newest last. **Accepted** is in the code. **Proposed** will be settled when that part is built.
+Newest last. **Accepted** means it is in the code.
 
 | # | Decision | Alternatives | Why | Status |
 |---|---|---|---|---|
 | 1 | One Next.js app | Separate API, MCP and web services | One deploy, shared types, less to break in four days | Accepted |
 | 2 | Postgres everywhere: PGlite locally, Neon live | Docker Postgres, SQLite, MongoDB | Same SQL dialect in tests and production, nothing to install | Accepted |
-| 3 | Rules in domain services | Rules in the prompt, or in each MCP handler | Hidden tests bypass Genie; two doors must not mean two copies | Proposed |
-| 4 | Genie reaches commerce through `/mcp` like any client | Call services directly | The brief asks for the same tools, and our evals then test the real path | Proposed |
-| 5 | Order status computed from elapsed time | Cron, queue, worker | Nothing runs between requests on Vercel; it is also deterministic to test | Proposed |
-| 6 | MCP SDK v2 | v1 | v2 is the stable line, stateless per request, and still serves older clients by default | Proposed |
+| 3 | Rules in domain services | Rules in the prompt, or in each MCP handler | Hidden tests bypass Genie; two doors must not mean two copies | Accepted |
+| 4 | Genie reaches commerce through `/mcp` like any client | Call services directly | The brief asks for the same tools, and our evals then test the real path | Accepted |
+| 5 | Order status computed from elapsed time | Cron, queue, worker | Nothing runs between requests on Vercel; it is also deterministic to test | Accepted |
+| 6 | MCP SDK v2 | v1 | v2 is the stable line, stateless per request, and still serves older clients by default | Accepted |
 | 7 | Separate liveness and readiness | One health route | A database outage shouldn't look like a dead process | Accepted |
 | 8 | Read env on first use | Validate at import | Otherwise `next build` needs production secrets | Accepted |
 

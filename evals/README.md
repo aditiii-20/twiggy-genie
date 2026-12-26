@@ -47,5 +47,5 @@ The live log also showed that `gemini-4-helium`, which we tried first, had faile
 - One try per request. A model can answer differently next time, so 40 of 40 doesn't mean "never fails".
 - We improved Genie after reading these same 40 requests. New ones would probably score lower.
 - The grader can't judge tone, or whether a choice was a *good* one.
-- On the free tier, the preferred model (`gemini-4-helium`) almost never answered. These results are from the smaller models behind it.
+- On the free tier, the model we tried first (`gemini-4-helium`) almost never answered. These results are from the smaller models behind it.
 - When nothing fits a price limit, the grader accepts a dearer dish that the person agreed to. In request 34 Genie offered one for ₹270 without saying that it was over the ₹150 they asked for.
