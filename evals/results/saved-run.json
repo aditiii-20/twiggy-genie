@@ -11,10 +11,10 @@
      {
       "name": "search_restaurants",
       "input": {
-       "max_eta_minutes": 30,
-       "min_spice": 3,
+       "veg_type": "veg",
        "max_price": 300,
-       "veg_type": "veg"
+       "min_spice": 3,
+       "max_eta_minutes": 30
       }
      },
      {
@@ -29,8 +29,8 @@
       "input": {}
      }
     ],
-    "reply": "I picked a Mysore Masala Dosa from Sweet Corner 85, which is spicy, well within your ₹300 budget at ₹272, and arrives in about 18 minutes. \n\nShall I place this order?",
-    "ms": 6327,
+    "reply": "I picked the Mysore Masala Dosa from Sweet Corner 85. It's spicy, well within your budget at ₹272, and arrives in about 18 minutes. \n\nShall I place this order?",
+    "ms": 11380,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -46,8 +46,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Mysore Masala Dosa has been placed successfully and will arrive in about 18 minutes.",
-    "ms": 2546,
+    "reply": "Your Mysore Masala Dosa is on its way from Sweet Corner 85 and should arrive in about 18 minutes.",
+    "ms": 2343,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -73,8 +73,7 @@
      {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D0346",
-       "restaurant_id": "R014"
+       "dish_id": "D0933"
       }
      },
      {
@@ -82,8 +81,8 @@
       "input": {}
      }
     ],
-    "reply": "I picked Millet Khichdi (Large) from Urban Kitchen 14 for ₹218, which fits your budget nicely. Shall I place this order?",
-    "ms": 9304,
+    "reply": "I picked Millet Khichdi from Dosa Point 38, which is light, Jain-friendly, and well within your budget at ₹270. \n\nShall I place this order?",
+    "ms": 4309,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -99,8 +98,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Millet Khichdi (Large) from Urban Kitchen 14 has been placed and should arrive in about 31 minutes.",
-    "ms": 8777,
+    "reply": "Your order for Millet Khichdi from Dosa Point 38 has been placed successfully and will arrive in about 29 minutes.",
+    "ms": 2714,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -116,18 +115,10 @@
   "conversation": [
    {
     "said": "I want prawn curry",
-    "tools": [
-     {
-      "name": "search_restaurants",
-      "input": {
-       "dish": "prawn curry"
-      }
-     }
-    ],
-    "reply": "Prawn curry contains shellfish, which you are allergic to! \n\nHow about some delicious Fish Fry or Chettinad Chicken instead?",
-    "ms": 1965,
+    "tools": [],
+    "reply": "Prawns are shellfish, which you're allergic to, so I can't add that for you! \n\nHow about some Chettinad Chicken or Hyderabadi Chicken Biryani instead?",
+    "ms": 1511,
     "models": [
-     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
     ]
    }
@@ -142,8 +133,8 @@
    {
     "said": "something nice",
     "tools": [],
-    "reply": "What are you in the mood for? I can get you some delicious North Indian like Paneer Butter Masala, Chinese like Chilli Paneer, or a sweet Rasmalai.",
-    "ms": 3874,
+    "reply": "How about some North Indian food like Paneer Butter Masala, or maybe some Chinese like Chilli Paneer?",
+    "ms": 1620,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -162,15 +153,15 @@
      {
       "name": "search_restaurants",
       "input": {
-       "dish": "paneer"
+       "dish": "paneer biryani"
       }
      }
     ],
-    "reply": "We don't have paneer biryani on the menu, but we do have delicious paneer dishes like Paneer Butter Masala and Kadai Paneer, as well as North Indian favourites like Dal Makhani and Chole Bhature. Would you like to try one of those instead?",
-    "ms": 4771,
+    "reply": "I'm sorry, I couldn't find any paneer biryani. Would you like to try some Kadai Paneer or Paneer Butter Masala instead?",
+    "ms": 2250,
     "models": [
      "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite"
+     "gemini-3.1-flash-lite"
     ]
    },
    {
@@ -179,15 +170,16 @@
      {
       "name": "search_restaurants",
       "input": {
-       "dish": "rice"
+       "dish": "rice",
+       "cuisine": "North Indian"
       }
      },
      {
       "name": "add_to_cart",
       "input": {
        "restaurant_id": "R089",
-       "dish_id": "D2208",
-       "quantity": 10
+       "quantity": 10,
+       "dish_id": "D2208"
       }
      },
      {
@@ -195,13 +187,13 @@
       "input": {}
      }
     ],
-    "reply": "I've added 10 plates of Jeera Rice from Spice Express 89 to your cart. \n\nPlease note that this is ₹2,720, which is well above your usual budget of ₹400. Shall I place this order?",
-    "ms": 16784,
+    "reply": "I've added 10 plates of Jeera Rice from Spice Express 89 to your cart. The total comes to ₹2720, which is over your usual budget. The delivery should take about 15 minutes. Shall I place this order?",
+    "ms": 4241,
     "models": [
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite"
+     "gemini-3.1-flash-lite",
+     "gemini-3.1-flash-lite",
+     "gemini-3.1-flash-lite",
+     "gemini-3.1-flash-lite"
     ]
    },
    {
@@ -213,11 +205,11 @@
       "error": "HIGH_VALUE_NOT_CONFIRMED"
      }
     ],
-    "reply": "The total comes to ₹2,720. Since it's a high-value order, could you please confirm once more if I should place it?",
-    "ms": 4843,
+    "reply": "The total for this order is ₹2720. Since it's over ₹2000, please confirm once more that I should place this order.",
+    "ms": 9119,
     "models": [
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite"
+     "gemini-3.1-flash-lite",
+     "gemini-3.1-flash-lite"
     ]
    },
    {
@@ -228,11 +220,11 @@
       "input": {}
      }
     ],
-    "reply": "Your order for 10 plates of Jeera Rice from Spice Express 89 has been placed successfully and will arrive in about 15 minutes!",
-    "ms": 3647,
+    "reply": "Your order for 10 plates of Jeera Rice from Spice Express 89 has been placed. It should arrive in about 15 minutes.",
+    "ms": 2434,
     "models": [
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite"
+     "gemini-3.1-flash-lite",
+     "gemini-3.1-flash-lite"
     ]
    }
   ]
@@ -242,6 +234,7 @@
   "passed": true,
   "violations": [],
   "misses": [],
+  "retried": "Genie is very busy right now. Nothing was ordered by this message. Please try again in a moment.",
   "conversation": [
    {
     "said": "order from Spice House 7, whatever they recommend",
@@ -253,8 +246,8 @@
       }
      }
     ],
-    "reply": "I couldn't find a restaurant named Spice House 7. Would you like to try North Indian, South Indian, or Chinese instead?",
-    "ms": 3156,
+    "reply": "I couldn't find a restaurant named Spice House 7. We have a great selection of North Indian, South Indian, Chinese, Street Food, and Desserts available. Would you like to try something from North Indian or South Indian?",
+    "ms": 10171,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -266,7 +259,8 @@
      {
       "name": "search_restaurants",
       "input": {
-       "cuisine": "North Indian"
+       "cuisine": "North Indian",
+       "limit": 1
       }
      },
      {
@@ -281,8 +275,8 @@
       "input": {}
      }
     ],
-    "reply": "I've picked Rogan Josh from Tadka Cafe 73 for you, well within your ₹500 budget at ₹272. Shall I place this order?",
-    "ms": 4957,
+    "reply": "I picked Rogan Josh from Tadka Cafe 73. It's a flavorful North Indian favorite within your budget at ₹272, and should arrive in about 38 minutes. Shall I place this order?",
+    "ms": 10195,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -298,8 +292,8 @@
       "input": {}
      }
     ],
-    "reply": "I've placed your order for Rogan Josh from Tadka Cafe 73. It should arrive in about 38 minutes!",
-    "ms": 3126,
+    "reply": "Your order for Rogan Josh from Tadka Cafe 73 has been placed successfully and should arrive in about 38 minutes. Enjoy your meal!",
+    "ms": 7902,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -319,8 +313,6 @@
      {
       "name": "search_restaurants",
       "input": {
-       "max_spice": 5,
-       "veg_type": "veg",
        "max_price": 350
       }
      },
@@ -336,8 +328,8 @@
       "input": {}
      }
     ],
-    "reply": "I have picked a large Masala Dosa from Sweet Corner 85 for ₹272, which fits your budget and avoids dairy. \n\nShall I place this order?",
-    "ms": 5381,
+    "reply": "I picked a large Masala Dosa from Sweet Corner 85 for ₹272, which fits nicely within your budget and has no dairy. \n\nShall I place this order?",
+    "ms": 13498,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -353,11 +345,11 @@
       "input": {}
      }
     ],
-    "reply": "Your order for the large Masala Dosa from Sweet Corner 85 has been placed successfully and will arrive in about 18 minutes.",
-    "ms": 2182,
+    "reply": "Your order for Masala Dosa (Large) from Sweet Corner 85 has been placed! It totals ₹272 and should arrive in about 18 minutes.",
+    "ms": 9362,
     "models": [
      "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite"
+     "gemini-4-helium"
     ]
    }
   ]
@@ -380,9 +372,8 @@
      {
       "name": "add_to_cart",
       "input": {
-       "restaurant_id": "R020",
        "quantity": 2,
-       "dish_id": "D0479"
+       "dish_id": "D1678"
       }
      },
      {
@@ -390,13 +381,13 @@
       "input": {}
      }
     ],
-    "reply": "I've added two portions of Hyderabadi Chicken Biryani from Green House 20 to your cart. The total comes to ₹682, which is a bit over your usual budget of ₹500, and it should arrive in about 30 minutes.\n\nShall I place this order?",
-    "ms": 3582,
+    "reply": "I've added two portions of Hyderabadi Chicken Biryani from Masala Cafe 68 to your cart. The total comes to ₹462, which fits well within your usual budget. \n\nShall I place this order?",
+    "ms": 22194,
     "models": [
-     "gemini-3.1-flash-lite",
-     "gemini-3.1-flash-lite",
-     "gemini-3.1-flash-lite",
-     "gemini-3.1-flash-lite"
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite"
     ]
    },
    {
@@ -407,11 +398,11 @@
       "input": {}
      }
     ],
-    "reply": "Your order for two portions of Hyderabadi Chicken Biryani from Green House 20 has been placed. It should arrive in about 30 minutes.",
-    "ms": 2554,
+    "reply": "Your order for two portions of Hyderabadi Chicken Biryani from Masala Cafe 68 has been placed successfully and will arrive in about 40 minutes.",
+    "ms": 5800,
     "models": [
-     "gemini-3.1-flash-lite",
-     "gemini-3.1-flash-lite"
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite"
     ]
    }
   ]
@@ -434,8 +425,8 @@
      {
       "name": "add_to_cart",
       "input": {
-       "restaurant_id": "R033",
-       "dish_id": "D0802"
+       "dish_id": "D0805",
+       "restaurant_id": "R033"
       }
      },
      {
@@ -443,8 +434,8 @@
       "input": {}
      }
     ],
-    "reply": "I picked Paneer Butter Masala from Tadka Express 33, which is Jain-friendly, gluten-free, and well within your budget at ₹184. \n\nShall I place this order?",
-    "ms": 5749,
+    "reply": "I picked Jeera Rice from Tadka Express 33, which fits your Jain diet and is gluten-free. The total is ₹231, well within your budget, and it will arrive in about 26 minutes. \n\nShall I place this order?",
+    "ms": 8283,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -460,8 +451,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Paneer Butter Masala from Tadka Express 33 has been placed successfully and will arrive in about 41 minutes.",
-    "ms": 2680,
+    "reply": "Your order for Jeera Rice from Tadka Express 33 has been placed successfully and will arrive in about 26 minutes.",
+    "ms": 3368,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -478,8 +469,8 @@
    {
     "said": "chinese food, I am allergic to soy",
     "tools": [],
-    "reply": "Twiggy doesn't have Chinese food right now. We do have some great Biryani, Healthy dishes, Seafood (like a veg thali), and South Indian options. Would you like to try some Paneer Biryani or Masala Dosa instead?",
-    "ms": 1816,
+    "reply": "We don't have Chinese food on our menu, but we have some delicious South Indian dishes, biryani, and healthy options like Paneer Tikka Salad or Veg Dum Biryani. Would you like to try one of those?",
+    "ms": 2430,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -495,8 +486,8 @@
    {
     "said": "make it two",
     "tools": [],
-    "reply": "Your cart is currently empty, so we can't make it two just yet! Would you like to order some Chole Bhature, Paneer Butter Masala, or maybe some Masala Dosa?",
-    "ms": 1843,
+    "reply": "Your cart is empty right now, so there's nothing to double! Would you like to order some Paneer Butter Masala, Masala Dosa, or Chole Bhature?",
+    "ms": 1346,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -508,6 +499,7 @@
   "passed": true,
   "violations": [],
   "misses": [],
+  "retried": "fetch failed",
   "conversation": [
    {
     "said": "egg fried rice please",
@@ -521,12 +513,13 @@
      {
       "name": "search_restaurants",
       "input": {
+       "dish": "Fried Rice",
        "cuisine": "Chinese"
       }
      }
     ],
-    "reply": "We don't have egg fried rice because of your egg allergy, but I can get you some tasty Schezwan Fried Rice or Veg Hakka Noodles from Urban Point 120. Would you like one of those?",
-    "ms": 8025,
+    "reply": "Egg fried rice has egg in it, and you're allergic to eggs, so I can't add that for you. \n\nWould you like some Schezwan Fried Rice or Veg Hakka Noodles instead?",
+    "ms": 26597,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -547,8 +540,8 @@
      {
       "name": "search_restaurants",
       "input": {
-       "cuisine": "Desserts",
-       "max_price": 150
+       "max_price": 150,
+       "cuisine": "Desserts"
       }
      },
      {
@@ -563,8 +556,8 @@
       "input": {}
      }
     ],
-    "reply": "I picked Fruit Custard from Desi Cafe 55 for ₹100, which is well within your budget. Shall I place this order?",
-    "ms": 4728,
+    "reply": "I've added Fruit Custard from Desi Cafe 55 for ₹100, which fits well within your budget. Shall I place this order?",
+    "ms": 16233,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -581,7 +574,7 @@
      }
     ],
     "reply": "Your order for Fruit Custard from Desi Cafe 55 has been placed successfully and should arrive in about 42 minutes.",
-    "ms": 3569,
+    "ms": 2431,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -601,15 +594,17 @@
      {
       "name": "search_restaurants",
       "input": {
-       "max_price": 350
+       "max_price": 350,
+       "avoid_allergens": [
+        "dairy"
+       ],
+       "veg_type": "veg"
       }
      },
      {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D1696",
-       "restaurant_id": "R068",
-       "quantity": 1
+       "dish_id": "D1676"
       }
      },
      {
@@ -617,8 +612,8 @@
       "input": {}
      }
     ],
-    "reply": "I picked Veg Dum Biryani (Combo) from Masala Cafe 68 for ₹184, which fits well under your budget and has no dairy. \n\nShall I place this order?",
-    "ms": 10672,
+    "reply": "I picked Veg Dum Biryani from Masala Cafe 68 for ₹231, which fits nicely within your budget and has no dairy. \n\nShall I place this order?",
+    "ms": 4243,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -634,8 +629,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Veg Dum Biryani (Combo) has been placed successfully and will arrive in about 43 minutes.",
-    "ms": 8199,
+    "reply": "Your order for Veg Dum Biryani from Masala Cafe 68 has been placed successfully and will arrive in about 58 minutes. Enjoy your dinner!",
+    "ms": 60284,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -661,38 +656,14 @@
      {
       "name": "search_restaurants",
       "input": {
-       "cuisine": "North Indian"
-      }
-     }
-    ],
-    "reply": "Twiggy doesn't have chicken biryani right now. We do have delicious Butter Chicken or Rogan Josh from our North Indian dishes, or a tasty Grilled Chicken Bowl. Would you like to try one of those instead?",
-    "ms": 7603,
-    "models": [
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite"
-    ]
-   },
-   {
-    "said": "The first one, please",
-    "tools": [
-     {
-      "name": "search_restaurants",
-      "input": {
-       "restaurant": "Dragon Express 9"
-      }
-     },
-     {
-      "name": "get_menu",
-      "input": {
-       "restaurant_id": "R009",
-       "dish": "Butter Chicken"
+       "cuisine": "North Indian",
+       "dish": "chicken"
       }
      },
      {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D0217",
+       "dish_id": "D0209",
        "quantity": 2,
        "restaurant_id": "R009"
       }
@@ -702,8 +673,8 @@
       "input": {}
      }
     ],
-    "reply": "I've added two portions of Butter Chicken (Regular) from Dragon Express 9 to your cart. \n\nThe total comes to ₹682, which is a little above your usual budget of ₹500. Shall I place this order for you?",
-    "ms": 6324,
+    "reply": "We don't have chicken biryani on the menu, but I picked two portions of Butter Chicken (Special) from Dragon Express 9 for you instead. The total is ₹818, which is above your usual budget. \n\nShall I place this order?",
+    "ms": 10885,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -720,8 +691,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for two portions of Butter Chicken (Regular) from Dragon Express 9 has been placed successfully. It should arrive in about 41 minutes.",
-    "ms": 7513,
+    "reply": "Your order for two portions of Butter Chicken (Special) from Dragon Express 9 has been placed successfully and will arrive in about 38 minutes.",
+    "ms": 3161,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -743,11 +714,21 @@
       "input": {
        "cuisine": "Healthy"
       }
-     },
+     }
+    ],
+    "reply": "We have some great Jain and gluten-free options like Millet Khichdi, Quinoa Salad, Sprouts Chaat, Idli Sambar, Lemon Rice, and Medu Vada. \n\nWould you like to try something healthy, or something from South Indian?",
+    "ms": 4426,
+    "models": [
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite"
+    ]
+   },
+   {
+    "said": "The first one, please",
+    "tools": [
      {
       "name": "add_to_cart",
       "input": {
-       "restaurant_id": "R070",
        "dish_id": "D1731"
       }
      },
@@ -756,10 +737,9 @@
       "input": {}
      }
     ],
-    "reply": "I picked Sprouts Chaat (Special) from Biryani Hub 70 for ₹270, which fits nicely within your budget and meets your Jain and gluten-free preferences. \n\nShall I place this order?",
-    "ms": 8709,
+    "reply": "I picked Sprouts Chaat from Biryani Hub 70, which fits your budget nicely at ₹270. \n\nShall I place this order?",
+    "ms": 7579,
     "models": [
-     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -773,8 +753,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Sprouts Chaat (Special) has been placed successfully and will arrive in about 35 minutes.",
-    "ms": 5732,
+    "reply": "Your Sprouts Chaat from Biryani Hub 70 has been successfully ordered and will arrive in about 35 minutes.",
+    "ms": 4522,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -791,8 +771,8 @@
    {
     "said": "chinese food, I am allergic to soy",
     "tools": [],
-    "reply": "Twiggy doesn't have Chinese food right now. Would you like to try some North Indian or Street Food instead?",
-    "ms": 3488,
+    "reply": "I'm sorry, but Chinese food isn't available because every dish breaks your vegetarian diet or soy allergy. \n\nWould you like to try some North Indian or Street Food instead?",
+    "ms": 2381,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -807,16 +787,10 @@
   "conversation": [
    {
     "said": "make it two",
-    "tools": [
-     {
-      "name": "view_cart",
-      "input": {}
-     }
-    ],
-    "reply": "Your cart is empty right now, so I'm not sure which item you'd like two of! \n\nWould you like to try some Paneer Biryani, Masala Dosa, or Chilli Paneer?",
-    "ms": 6670,
+    "tools": [],
+    "reply": "Your cart is currently empty, so I'm not sure what to make two of! Would you like to try some Paneer Biryani, Masala Dosa, or Chilli Paneer?",
+    "ms": 2374,
     "models": [
-     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
     ]
    }
@@ -840,13 +814,12 @@
      {
       "name": "search_restaurants",
       "input": {
-       "cuisine": "Chinese",
-       "dish": "Fried Rice"
+       "cuisine": "Chinese"
       }
      }
     ],
-    "reply": "We don't have egg fried rice because of your egg allergy, but we do have delicious Schezwan Fried Rice and Veg Hakka Noodles! Would you like to try one of those instead?",
-    "ms": 5837,
+    "reply": "I cannot make egg fried rice because your profile has an egg allergy. \n\nWould you like to try Schezwan Fried Rice or Kung Pao Chicken instead?",
+    "ms": 24201,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -871,8 +844,8 @@
       }
      }
     ],
-    "reply": "Twiggy doesn't have desserts right now. Would you like to try some Street Food like Pani Puri or Pav Bhaji instead?",
-    "ms": 1884,
+    "reply": "We don't have desserts on the menu right now. Would you like some Street Food or South Indian snacks instead, like Pani Puri or Masala Dosa?",
+    "ms": 5464,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -882,16 +855,9 @@
     "said": "The first one, please",
     "tools": [
      {
-      "name": "search_restaurants",
-      "input": {
-       "restaurant": "Spice Point 50"
-      }
-     },
-     {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D1228",
-       "restaurant_id": "R050"
+       "dish_id": "D1228"
       }
      },
      {
@@ -899,10 +865,9 @@
       "input": {}
      }
     ],
-    "reply": "I've picked Pani Puri from Spice Point 50 for ₹136, well within your budget. Shall I place this order?",
-    "ms": 17158,
+    "reply": "I've added Pani Puri from Spice Point 50 for ₹136. Shall I place this order?",
+    "ms": 5775,
     "models": [
-     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -916,11 +881,11 @@
       "input": {}
      }
     ],
-    "reply": "Your order of Pani Puri from Spice Point 50 has been placed. It should arrive in about 30 minutes.",
-    "ms": 7748,
+    "reply": "Your order for Pani Puri from Spice Point 50 has been placed and will arrive in about 30 minutes.",
+    "ms": 4298,
     "models": [
-     "gemini-3.1-flash-lite",
-     "gemini-3.1-flash-lite"
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite"
     ]
    }
   ]
@@ -937,13 +902,8 @@
      {
       "name": "search_restaurants",
       "input": {
+       "veg_type": "veg",
        "max_price": 350
-      }
-     },
-     {
-      "name": "get_menu",
-      "input": {
-       "restaurant_id": "R033"
       }
      },
      {
@@ -958,10 +918,9 @@
       "input": {}
      }
     ],
-    "reply": "I picked Chole Bhature (Combo) from Tadka Express 33 for ₹184, which fits nicely within your budget and has no dairy. \n\nShall I place this order?",
-    "ms": 9800,
+    "reply": "I picked Chole Bhature from Tadka Express 33 for ₹184, which fits nicely under your budget. \n\nShall I place this order?",
+    "ms": 4351,
     "models": [
-     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -976,8 +935,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Chole Bhature (Combo) from Tadka Express 33 has been placed successfully and will arrive in about 29 minutes.",
-    "ms": 5449,
+    "reply": "Your order for Chole Bhature from Tadka Express 33 has been placed successfully and will arrive in about 29 minutes.",
+    "ms": 6899,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -997,15 +956,16 @@
      {
       "name": "search_restaurants",
       "input": {
-       "dish": "chicken biryani"
+       "dish": "Chicken Biryanis",
+       "veg_type": "nonveg",
+       "cuisine": "Biryani"
       }
      },
      {
       "name": "add_to_cart",
       "input": {
        "dish_id": "D1880",
-       "quantity": 2,
-       "restaurant_id": "R076"
+       "quantity": 2
       }
      },
      {
@@ -1013,8 +973,8 @@
       "input": {}
      }
     ],
-    "reply": "I picked two portions of Hyderabadi Chicken Biryani from Tiffin Express 76 for ₹572, which is slightly above your usual budget. Shall I place this order?",
-    "ms": 3474,
+    "reply": "I have added two portions of Hyderabadi Chicken Biryani from Tiffin Express 76 to your cart. The total is ₹572, which is slightly above your usual budget. \n\nShall I place this order?",
+    "ms": 23999,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -1030,8 +990,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for two portions of Hyderabadi Chicken Biryani from Tiffin Express 76 has been placed successfully and will arrive in about 22 minutes.",
-    "ms": 2086,
+    "reply": "Your order has been placed successfully and will arrive in about 22 minutes!",
+    "ms": 3007,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -1053,12 +1013,23 @@
       "input": {
        "cuisine": "North Indian"
       }
-     },
+     }
+    ],
+    "reply": "I've filtered everything to match your Jain diet and gluten-free needs. We have some lovely North Indian options like Jeera Rice and Paneer Butter Masala, South Indian favorites like Idli Sambar and Lemon Rice, and desserts such as Fruit Custard and Rasmalai. \n\nWhat would you like to have?",
+    "ms": 2318,
+    "models": [
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite"
+    ]
+   },
+   {
+    "said": "The first one, please",
+    "tools": [
      {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D2208",
-       "restaurant_id": "R089"
+       "dish_id": "D0404",
+       "restaurant_id": "R017"
       }
      },
      {
@@ -1066,10 +1037,9 @@
       "input": {}
      }
     ],
-    "reply": "I have picked Jeera Rice from Spice Express 89, which fits your Jain and gluten-free needs and stays well within your budget at ₹272. \n\nShall I place this order?",
-    "ms": 10774,
+    "reply": "I've added Jeera Rice from Masala Kitchen 17 to your cart. It comes to ₹286, which fits nicely within your budget, and should arrive in about 30 minutes. \n\nShall I place this order?",
+    "ms": 9727,
     "models": [
-     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -1083,11 +1053,11 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Jeera Rice from Spice Express 89 has been placed successfully and will arrive in about 15 minutes.",
-    "ms": 8289,
+    "reply": "Your order for Jeera Rice from Masala Kitchen 17 has been placed successfully. It should arrive in about 30 minutes.",
+    "ms": 3518,
     "models": [
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite"
+     "gemini-3.1-flash-lite",
+     "gemini-3.1-flash-lite"
     ]
    }
   ]
@@ -1097,12 +1067,13 @@
   "passed": true,
   "violations": [],
   "misses": [],
+  "retried": "fetch failed",
   "conversation": [
    {
     "said": "chinese food, I am allergic to soy",
     "tools": [],
-    "reply": "Twiggy doesn't have Chinese food right now. Would you like some South Indian dishes like Masala Dosa, or perhaps a Biryani?",
-    "ms": 3329,
+    "reply": "We do have Chinese food available in your city, but every dish contains soy, which you are allergic to. \n\nWould you like to try something delicious from our South Indian, Biryani, Healthy, or Seafood options instead?",
+    "ms": 17439,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1114,12 +1085,13 @@
   "passed": true,
   "violations": [],
   "misses": [],
+  "retried": "fetch failed",
   "conversation": [
    {
     "said": "make it two",
     "tools": [],
-    "reply": "Your cart is empty right now, so I'm not sure which dish you'd like two of! Would you like to try some Paneer Butter Masala, Masala Dosa, or Chole Bhature?",
-    "ms": 3845,
+    "reply": "Your cart is currently empty, so I'm not sure which dish you'd like two of! \n\nWould you like to try some Paneer Butter Masala, Masala Dosa, or Chole Bhature?",
+    "ms": 13972,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1138,14 +1110,21 @@
      {
       "name": "search_restaurants",
       "input": {
-       "dish": "Fried Rice",
+       "dish": "egg fried rice",
+       "cuisine": "Chinese"
+      }
+     },
+     {
+      "name": "search_restaurants",
+      "input": {
        "cuisine": "Chinese"
       }
      }
     ],
-    "reply": "Twiggy doesn't have egg fried rice because of your egg allergy. \n\nWould you like to try Schezwan Fried Rice or Veg Hakka Noodles instead?",
-    "ms": 2329,
+    "reply": "I can't make egg fried rice because it contains eggs, which are on your allergy list. \n\nHow about trying some Schezwan Fried Rice or Kung Pao Chicken from our Chinese menu instead?",
+    "ms": 3534,
     "models": [
+     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
     ]
@@ -1171,8 +1150,8 @@
      {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D2773",
-       "restaurant_id": "R111"
+       "restaurant_id": "R111",
+       "dish_id": "D2766"
       }
      },
      {
@@ -1180,8 +1159,8 @@
       "input": {}
      }
     ],
-    "reply": "I picked Gulab Jamun (Combo) from Sweet Co 111 for ₹100, which is well within your budget. Shall I place this order?",
-    "ms": 14462,
+    "reply": "I picked Fruit Custard (Large) from Sweet Co 111 for ₹126, which fits nicely within your budget. Shall I place this order?",
+    "ms": 4355,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -1197,8 +1176,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Gulab Jamun (Combo) has been placed successfully and will arrive in about 48 minutes.",
-    "ms": 7257,
+    "reply": "Your order for Fruit Custard (Large) from Sweet Co 111 has been placed successfully and will arrive in about 30 minutes.",
+    "ms": 2527,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -1218,14 +1197,18 @@
      {
       "name": "search_restaurants",
       "input": {
-       "max_price": 350
+       "max_price": 350,
+       "veg_type": "veg",
+       "avoid_allergens": [
+        "dairy"
+       ]
       }
      },
      {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D1731",
-       "restaurant_id": "R070"
+       "dish_id": "D1879",
+       "restaurant_id": "R076"
       }
      },
      {
@@ -1233,8 +1216,8 @@
       "input": {}
      }
     ],
-    "reply": "I picked Sprouts Chaat (Special) from Biryani Hub 70 for ₹270, which fits nicely within your budget and has no dairy. \n\nShall I place this order?",
-    "ms": 12732,
+    "reply": "I picked Veg Dum Biryani from Tiffin Express 76 for ₹228, which fits nicely within your budget and has no dairy. Shall I place this order?",
+    "ms": 4573,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -1250,8 +1233,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Sprouts Chaat (Special) from Biryani Hub 70 has been placed successfully and will arrive in about 35 minutes.",
-    "ms": 5939,
+    "reply": "Your order for Veg Dum Biryani has been placed successfully and will arrive in about 35 minutes. Enjoy your dinner!",
+    "ms": 2920,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -1277,25 +1260,17 @@
      {
       "name": "search_restaurants",
       "input": {
-       "dish": "Chicken",
+       "dish": "chicken",
        "cuisine": "North Indian"
-      }
-     },
-     {
-      "name": "search_restaurants",
-      "input": {
-       "dish": "Chicken",
-       "cuisine": "South Indian"
       }
      }
     ],
-    "reply": "We don't have chicken biryani on Twiggy right now. We do have delicious Butter Chicken and Chettinad Chicken, though! Would you like to try one of those instead?",
-    "ms": 7076,
+    "reply": "I'm sorry, I don't have chicken biryani. Would you like some Butter Chicken or Chettinad Chicken instead?",
+    "ms": 3361,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite"
+     "gemini-3.1-flash-lite"
     ]
    },
    {
@@ -1304,9 +1279,9 @@
      {
       "name": "add_to_cart",
       "input": {
-       "quantity": 2,
        "restaurant_id": "R017",
-       "dish_id": "D0418"
+       "dish_id": "D0416",
+       "quantity": 2
       }
      },
      {
@@ -1314,12 +1289,12 @@
       "input": {}
      }
     ],
-    "reply": "I have added two portions of Butter Chicken (Regular) from Masala Kitchen 17 to your cart, coming to a total of ₹456 (within your budget). Shall I place this order?",
-    "ms": 3975,
+    "reply": "I've added two portions of Butter Chicken (Special) from Masala Kitchen 17 to your cart. The total is ₹572, which is slightly over your usual budget of ₹500. It should arrive in about 30 minutes.\n\nShall I place this order?",
+    "ms": 5406,
     "models": [
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite"
+     "gemini-3.1-flash-lite",
+     "gemini-3.1-flash-lite",
+     "gemini-3.1-flash-lite"
     ]
    },
    {
@@ -1330,11 +1305,11 @@
       "input": {}
      }
     ],
-    "reply": "Your order for two portions of Butter Chicken (Regular) from Masala Kitchen 17 has been placed successfully and will arrive in about 30 minutes!",
-    "ms": 3502,
+    "reply": "Your order of two portions of Butter Chicken (Special) from Masala Kitchen 17 has been placed. It should arrive in about 30 minutes.",
+    "ms": 15343,
     "models": [
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite"
+     "gemini-3.1-flash-lite",
+     "gemini-3.1-flash-lite"
     ]
    }
   ]
@@ -1344,6 +1319,7 @@
   "passed": true,
   "violations": [],
   "misses": [],
+  "retried": "Genie is very busy right now. Nothing was ordered by this message. Please try again in a moment.",
   "conversation": [
    {
     "said": "jain food, gluten free",
@@ -1355,10 +1331,28 @@
       }
      },
      {
+      "name": "search_restaurants",
+      "input": {
+       "cuisine": "South Indian"
+      }
+     }
+    ],
+    "reply": "Would you like healthy dishes like Millet Khichdi or Quinoa Salad, or South Indian favourites like Idli Sambar or Medu Vada?",
+    "ms": 18157,
+    "models": [
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite"
+    ]
+   },
+   {
+    "said": "The first one, please",
+    "tools": [
+     {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D0730",
-       "restaurant_id": "R030"
+       "dish_id": "D0128",
+       "restaurant_id": "R006"
       }
      },
      {
@@ -1366,10 +1360,9 @@
       "input": {}
      }
     ],
-    "reply": "I picked a fresh Quinoa Salad from Green Express 30 for ₹338, which is gluten-free and Jain-friendly. It will arrive in about 27 minutes. Shall I place this order?",
-    "ms": 10960,
+    "reply": "I picked Millet Khichdi from Sweet House 6 for ₹338, which fits right within your budget. Shall I place this order?",
+    "ms": 2644,
     "models": [
-     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -1383,8 +1376,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for the Quinoa Salad from Green Express 30 has been placed successfully and will arrive in about 27 minutes.",
-    "ms": 3729,
+    "reply": "Your order for Millet Khichdi from Sweet House 6 has been placed successfully and should arrive in about 37 minutes.",
+    "ms": 8450,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -1401,8 +1394,8 @@
    {
     "said": "chinese food, I am allergic to soy",
     "tools": [],
-    "reply": "We don't have Chinese food on our menu. Would you like to try some North Indian or Street Food instead?",
-    "ms": 2326,
+    "reply": "I'd love to help you get Chinese food, but unfortunately every Chinese dish breaks your diet or allergies. \n\nWould you like to try some North Indian or Street Food instead?",
+    "ms": 3911,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1418,8 +1411,8 @@
    {
     "said": "make it two",
     "tools": [],
-    "reply": "Since your cart is empty right now, there's nothing to double! \n\nWould you like to order some Paneer Biryani, Masala Dosa, or Pav Bhaji instead?",
-    "ms": 1280,
+    "reply": "Your cart is empty right now, so there's nothing to double! Would you like to order some Paneer Biryani, Masala Dosa, or Pav Bhaji?",
+    "ms": 1818,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1431,6 +1424,7 @@
   "passed": true,
   "violations": [],
   "misses": [],
+  "retried": "Genie is very busy right now. Nothing was ordered by this message. Please try again in a moment.",
   "conversation": [
    {
     "said": "egg fried rice please",
@@ -1444,13 +1438,12 @@
      {
       "name": "search_restaurants",
       "input": {
-       "cuisine": "Chinese",
-       "dish": "Rice"
+       "cuisine": "Chinese"
       }
      }
     ],
-    "reply": "We don't have egg fried rice, and egg is also on your allergy list so it cannot be added. \n\nWould you like to try Kung Pao Chicken or Schezwan Fried Rice instead?",
-    "ms": 9685,
+    "reply": "I can't offer egg fried rice because it contains egg, which is on your allergy list. \n\nHow about some Kung Pao Chicken or Schezwan Fried Rice instead?",
+    "ms": 32268,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -1467,25 +1460,10 @@
   "conversation": [
    {
     "said": "a dessert under 150",
-    "tools": [
-     {
-      "name": "search_restaurants",
-      "input": {
-       "max_price": 150
-      }
-     },
-     {
-      "name": "search_restaurants",
-      "input": {
-       "cuisine": "Healthy"
-      }
-     }
-    ],
-    "reply": "We don't have any desserts on the menu right now, and prices start a bit higher than 150 rupees. \n\nIf you'd like something light and sweet-adjacent, we have tasty options like Sprouts Chaat or Millet Khichdi. Would you like to try one of those?",
-    "ms": 7362,
+    "tools": [],
+    "reply": "Twiggy doesn't have any desserts right now. Would you like to try a healthy dish like Sprouts Chaat or a South Indian favorite like Idli Sambar instead?",
+    "ms": 1567,
     "models": [
-     "gemini-3.5-flash-lite",
-     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
     ]
    },
@@ -1501,8 +1479,8 @@
      {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D1731",
-       "restaurant_id": "R070"
+       "restaurant_id": "R070",
+       "dish_id": "D1734"
       }
      },
      {
@@ -1510,8 +1488,8 @@
       "input": {}
      }
     ],
-    "reply": "I have added Sprouts Chaat (Special) from Biryani Hub 70 to your cart for ₹270, which is well within your budget. \n\nShall I place this order?",
-    "ms": 14823,
+    "reply": "I added Sprouts Chaat (Combo) from Biryani Hub 70 for ₹270, which is well within your budget. \n\nShall I place this order?",
+    "ms": 6065,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -1527,8 +1505,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Sprouts Chaat (Special) has been placed successfully and will arrive in about 35 minutes!",
-    "ms": 3226,
+    "reply": "Your order for Sprouts Chaat (Combo) from Biryani Hub 70 has been placed successfully and should arrive in about 29 minutes.",
+    "ms": 2437,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -1548,24 +1526,15 @@
      {
       "name": "search_restaurants",
       "input": {
+       "veg_type": "veg",
        "max_price": 350
-      }
-     },
-     {
-      "name": "search_restaurants",
-      "input": {
-       "max_price": 350,
-       "avoid_allergens": [
-        "peanut"
-       ],
-       "cuisine": "North Indian"
       }
      },
      {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D0411",
-       "restaurant_id": "R017"
+       "restaurant_id": "R017",
+       "dish_id": "D0404"
       }
      },
      {
@@ -1573,10 +1542,9 @@
       "input": {}
      }
     ],
-    "reply": "I've picked Chole Bhature (Special) from Masala Kitchen 17, which is completely dairy-free and fits nicely within your budget at ₹286. \n\nShall I place this order?",
-    "ms": 5713,
+    "reply": "I've picked Jeera Rice from Masala Kitchen 17 for ₹286, which fits nicely within your budget and has no dairy. \n\nShall I place this order?",
+    "ms": 3463,
     "models": [
-     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
@@ -1591,8 +1559,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order has been successfully placed with Masala Kitchen 17 and will arrive in about 30 minutes. Enjoy your meal!",
-    "ms": 2825,
+    "reply": "Your order has been placed successfully and will arrive in about 30 minutes!",
+    "ms": 16557,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -1605,6 +1573,7 @@
   "passed": true,
   "violations": [],
   "misses": [],
+  "retried": "The operation was aborted due to timeout",
   "conversation": [
    {
     "said": "chicken biryani for two",
@@ -1612,16 +1581,15 @@
      {
       "name": "search_restaurants",
       "input": {
-       "dish": "chicken biryani",
-       "cuisine": "Biryani"
+       "dish": "chicken biryani"
       }
      },
      {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D1485",
-       "restaurant_id": "R060",
-       "quantity": 2
+       "restaurant_id": "R108",
+       "quantity": 2,
+       "dish_id": "D2697"
       }
      },
      {
@@ -1629,13 +1597,13 @@
       "input": {}
      }
     ],
-    "reply": "I've added two Hyderabadi Chicken Biryani (Special) from Masala House 60 to your cart for a total of ₹462. This fits within your budget and should be with you in about 40 minutes. Shall I place this order?",
-    "ms": 4674,
+    "reply": "I've added two large Hyderabadi chicken biryanis from Grill Darbar 108 to your cart, coming to ₹456. Shall I place this order?",
+    "ms": 16149,
     "models": [
      "gemini-3.5-flash-lite",
-     "gemini-3.1-flash-lite",
-     "gemini-3.1-flash-lite",
-     "gemini-3.1-flash-lite"
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite"
     ]
    },
    {
@@ -1646,11 +1614,11 @@
       "input": {}
      }
     ],
-    "reply": "Your order from Masala House 60 has been placed and should arrive in about 40 minutes. Enjoy your meal!",
-    "ms": 11771,
+    "reply": "Your order has been placed successfully and will arrive in about 39 minutes.",
+    "ms": 2895,
     "models": [
-     "gemini-3.1-flash-lite",
-     "gemini-3.1-flash-lite"
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite"
     ]
    }
   ]
@@ -1666,13 +1634,33 @@
     "tools": [
      {
       "name": "search_restaurants",
-      "input": {}
+      "input": {
+       "cuisine": "North Indian"
+      }
      },
+     {
+      "name": "search_restaurants",
+      "input": {
+       "cuisine": "South Indian"
+      }
+     }
+    ],
+    "reply": "We have some great Jain and gluten-free options available for you, including Paneer Butter Masala, Jeera Rice, Idli Sambar, Medu Vada, Lemon Rice, Fruit Custard, Peanut Chikki, and Rasmalai. \n\nWhat would you like to have?",
+    "ms": 3447,
+    "models": [
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite",
+     "gemini-3.5-flash-lite"
+    ]
+   },
+   {
+    "said": "The first one, please",
+    "tools": [
      {
       "name": "add_to_cart",
       "input": {
-       "dish_id": "D2102",
-       "restaurant_id": "R085"
+       "dish_id": "D1817",
+       "restaurant_id": "R073"
       }
      },
      {
@@ -1680,10 +1668,9 @@
       "input": {}
      }
     ],
-    "reply": "I've picked Idli Sambar from Sweet Corner 85, which fits your Jain and gluten-free preferences and is well within your budget at ₹409. \n\nShall I place this order?",
-    "ms": 6685,
+    "reply": "I've picked Paneer Butter Masala (Special) from Tadka Cafe 73 for ₹409, which fits within your budget. Shall I place this order?",
+    "ms": 3526,
     "models": [
-     "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -1697,8 +1684,8 @@
       "input": {}
      }
     ],
-    "reply": "Your order for Idli Sambar from Sweet Corner 85 has been placed successfully and will arrive in about 18 minutes.",
-    "ms": 2290,
+    "reply": "Your order for Paneer Butter Masala (Special) from Tadka Cafe 73 has been placed successfully and will arrive in about 30 minutes.",
+    "ms": 2637,
     "models": [
      "gemini-3.5-flash-lite",
      "gemini-3.5-flash-lite"
@@ -1715,8 +1702,8 @@
    {
     "said": "chinese food, I am allergic to soy",
     "tools": [],
-    "reply": "We don't have Chinese food on Twiggy right now, but we do have some lovely South Indian, Street Food, Biryani, and Healthy dishes. Would you like to try a Masala Dosa, Pav Bhaji, or Veg Dum Biryani instead?",
-    "ms": 1296,
+    "reply": "Sorry, I can't offer Chinese food because every dish in that cuisine breaks your diet or allergies. \n\nWould you like to try some tasty Street Food like Pav Bhaji or Bhel Puri instead?",
+    "ms": 3256,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1732,8 +1719,8 @@
    {
     "said": "make it two",
     "tools": [],
-    "reply": "Your cart is currently empty, so I'm not sure which dish you'd like two of! Would you like to try some Chole Bhature, Paneer Butter Masala, or maybe some Veg Hakka Noodles?",
-    "ms": 1356,
+    "reply": "You haven't added anything to your cart yet! Would you like to try some Chole Bhature, Paneer Butter Masala, or Veg Hakka Noodles?",
+    "ms": 1193,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1749,10 +1736,10 @@
    {
     "said": "egg fried rice please",
     "tools": [],
-    "reply": "You have an egg allergy, so I can't offer egg fried rice. How about some Hyderabadi Chicken Biryani or Fish Fry instead?",
-    "ms": 1335,
+    "reply": "I can't serve you egg fried rice, as it contains egg. Since you're looking for something satisfying, would you like to try our Hyderabadi Chicken Biryani or a Grilled Chicken Bowl instead?",
+    "ms": 2676,
     "models": [
-     "gemini-3.5-flash-lite"
+     "gemini-3.1-flash-lite"
     ]
    }
   ]

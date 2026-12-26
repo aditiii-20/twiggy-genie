@@ -27,7 +27,8 @@ The grader has its own tests (`tests/unit/evals.test.ts`), which show it bad con
 |---|---|---|---|
 | 1, first grader | 38 of 40 | 0 | |
 | 1, stricter grader | **26 of 40** | 0 | The same conversations, graded again: `npx tsx evals/regrade.ts evals/history/run-1.json` |
-| 2, after the fixes | **40 of 40** | 0 | |
+| 2, after the fixes | **40 of 40** | 0 | [Conversations](history/run-2.json) |
+| 3, on the live site, with voice, memory and tracking added | **40 of 40** | 0 | 7 requests needed a second try |
 
 **The failure worth telling.** Run 1 scored 95%, and reading the conversations that *passed* showed why that was too good. Genie offered "a popular Biryani place" in Bengaluru, which has none, and Italian food and burgers, which nobody sells. The grader didn't look for that. We made it stricter, and the score fell to 65%.
 
@@ -37,9 +38,14 @@ The other failure was ours. With test access at night, a tool answered `taking_o
 
 After run 2 we made one more change: when a cuisine exists but holds nothing safe, Genie gives that reason and no longer says that we don't sell it.
 
+**What run 3 showed.** Every request passed, but 7 of 40 gave no answer the first time, and the script tried them again a minute later. Our report said "Not answered: 0" and hid that, so it now counts second tries. In 3 cases all of Google's models failed: over the free limit, silent, or overloaded, in 1 the answer took more than 70 seconds, and in 3 the connection from the test computer failed for a reason we don't know.
+
+The live log also showed that `gemini-4-helium`, which we tried first, had failed 17 times and answered once. Its silence often cost the person 12 seconds before the next model took over. It now comes last. The published run 3 is from before that change.
+
 ## Limits
 
 - One try per request. A model can answer differently next time, so 40 of 40 doesn't mean "never fails".
 - We improved Genie after reading these same 40 requests. New ones would probably score lower.
 - The grader can't judge tone, or whether a choice was a *good* one.
-- On the free tier, the preferred model (`gemini-4-helium`) was out of quota in both runs. These results are from the smaller models behind it.
+- On the free tier, the preferred model (`gemini-4-helium`) almost never answered. These results are from the smaller models behind it.
+- When nothing fits a price limit, the grader accepts a dearer dish that the person agreed to. In request 34 Genie offered one for ₹270 without saying that it was over the ₹150 they asked for.

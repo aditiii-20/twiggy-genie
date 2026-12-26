@@ -239,4 +239,7 @@ The story of the runs, and what failed, is in [evals/README.md](../evals/README.
 - Moving to another city kept the old address, so an order in Hyderabad was headed for Bengaluru. A new city now needs a new address on the page too.
 - The new buttons squeezed the message box on phones. It has its own row there.
 
+- Every successful chat and tracking stream also logged an error, "Value is not JSON serializable". The reply was fine, so no test saw it. We found it in the live log while looking for something else. A test now fails if a healthy stream logs an error.
+- The model we preferred was the least reliable one. In the third eval run it failed 17 times and answered once, so it now comes last. See [the evals](../evals/README.md#what-happened).
+
 **Not tested:** a real microphone. The page was tested with a simulated one that sends words through the same code.

@@ -18,6 +18,8 @@ interface Result extends Grade {
   steps: Step[];
   turns: Turn[];
   error?: string;
+  /** Why the first try gave no answer, if it didn't. */
+  retried?: string;
 }
 
 async function run(intent: Intent): Promise<{ steps: Step[]; turns: Turn[] }> {
@@ -58,13 +60,15 @@ async function run(intent: Intent): Promise<{ steps: Step[]; turns: Turn[] }> {
 }
 
 async function evaluate(intent: Intent): Promise<Result> {
+  let retried: string | undefined;
   for (let attempt = 1; ; attempt++) {
     try {
       const { steps, turns } = await run(intent);
-      return { intent, steps, turns, ...grade(intent, steps) };
+      return { intent, steps, turns, retried, ...grade(intent, steps) };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (attempt === 2) return { intent, steps: [], turns: [], passed: false, violations: [], misses: ["no answer"], possible: true, error: message };
+      if (attempt === 2) return { intent, steps: [], turns: [], passed: false, violations: [], misses: ["no answer"], possible: true, error: message, retried };
+      retried = message;
       console.log(`  ${intent.id}: ${message.slice(0, 120)} Waiting a minute, then trying once more.`);
       await sleep(65_000);
     }
@@ -102,7 +106,8 @@ ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "lon
 | Tokens per request | ${Math.round(tokensIn).toLocaleString("en-IN")} in, ${Math.round(tokensOut).toLocaleString("en-IN")} out |
 | Cost per request | $0 on the free tier. At the paid price, at most $${((tokensIn * PRICE.input + tokensOut * PRICE.output) / 1e6).toFixed(4)} |
 | Model calls | ${[...used].map(([m, n]) => `${m}: ${n}`).join(", ") || "none"} |
-| Not answered | ${results.filter((r) => r.error).length} |
+| Needed a second try, a minute later | ${results.filter((r) => r.retried).length} |
+| Not answered at all | ${results.filter((r) => r.error).length} |
 
 | Kind of request | Passed |
 |---|---|
@@ -129,7 +134,7 @@ async function main() {
     console.log(`${r.passed ? "pass" : "FAIL"} ${intent.id} ${intent.text.slice(0, 50)}${r.passed ? "" : ` -> ${[...r.violations, ...r.misses].join("; ")}`}`);
     // Saved as we go: a stopped run keeps what it has.
     mkdirSync(new URL("./results/", import.meta.url), { recursive: true });
-    const log = results.map(({ intent: i, passed, violations, misses, error, steps, turns }) => ({ id: i.id, passed, violations, misses, error, conversation: steps.map((s, n) => ({ said: s.said, tools: turns[n]!.tools.map((t) => ({ name: t.name, input: t.input, error: s.tools.find((x) => x.name === t.name)?.error })), reply: s.reply, ms: turns[n]!.ms, models: turns[n]!.usage.models })) }));
+    const log = results.map(({ intent: i, passed, violations, misses, error, retried, steps, turns }) => ({ id: i.id, passed, violations, misses, error, retried, conversation: steps.map((s, n) => ({ said: s.said, tools: turns[n]!.tools.map((t) => ({ name: t.name, input: t.input, error: s.tools.find((x) => x.name === t.name)?.error })), reply: s.reply, ms: turns[n]!.ms, models: turns[n]!.usage.models })) }));
     writeFileSync(new URL("./results/last-run.json", import.meta.url), JSON.stringify(log, null, 1));
   }
   const text = report(results);
