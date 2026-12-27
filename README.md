@@ -4,6 +4,30 @@ Order food from any AI assistant, over MCP. Built for India AI Open 2026, Round 
 
 > **Live: https://twiggy-genie-chi-liart.vercel.app.** The backend, the MCP server and Genie, our own chat, are built and tested; see the [roadmap](docs/ROADMAP.md).
 
+## Test logins
+
+There is no shared password. Each visitor gets a separate account, so testers can't change each other's carts.
+
+| To test | Do this |
+|---|---|
+| The website | Open the [live site](https://twiggy-genie-chi-liart.vercel.app) and choose **Try it now**. One click, no email |
+| Sign-up and login | Create an account with any made-up email. No email is sent |
+| MCP and the automated tests | `POST /api/eval/token` returns a token for a fresh test user. See [Connect an AI assistant](#connect-an-ai-assistant-mcp) |
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| Sign-up, login, profile, separate carts and orders | Live |
+| Search, menus, cart, order lifecycle | Live. Deliveries are simulated |
+| MCP server | Live. The brief's 8 tools under their exact names, plus our own `update_cart` |
+| Genie: changes over several messages, preview, then a yes | Live |
+| Diet, allergen, high-value and injection rules, in code | Live |
+| Evals on the 40 sample requests | Done, 40 of 40. Not rerun since the latest fixes |
+| Good to have: visible tool steps, past orders, live tracking | Live |
+| Bonus: voice, Hinglish, suggestions by time of day | Live. Voice hasn't been tested with a real microphone |
+| Bonus: group orders, suggestions by weather | Not built |
+
 ## Run it
 
 Needs Node 22 or newer. There is no database to install: local development uses an embedded Postgres (PGlite) in `.data/`.
@@ -166,7 +190,7 @@ The organisers have not given us a judging credential, and we have not invented 
 | `GET /api/health` | The process is up |
 | `GET /api/health/ready` | The database answers and the menu data is loaded: `200`, otherwise `503` |
 
-## How AI was used
+## AI usage log
 
 This project was built with Claude Code, which wrote most of the code, tests and documents. The project owner set the requirements for each milestone, chose between the options, and tested the site by using it.
 
