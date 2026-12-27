@@ -1,13 +1,14 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { DishPhoto, GenieArt, Logo } from "./Art";
-import { Field, field, FoodFields } from "./FoodFields";
+import { Field, field, FIRST_CHOICE, FoodFields } from "./FoodFields";
 
 const TABS = [["demo", "Try it now"], ["register", "Create account"], ["login", "Log in"]] as const;
 type Tab = (typeof TABS)[number][0];
 
+/** In the order they are shown. Only the ones on offer appear. */
 const CRAVINGS: [pun: string, dish: string][] = [
   ["Dosa make my day", "Masala Dosa"],
   ["Give in to paneer pressure", "Paneer Butter Masala"],
@@ -19,6 +20,20 @@ const CRAVINGS: [pun: string, dish: string][] = [
   ["Lettuce be healthy", "Paneer Tikka Salad"],
   ["Something’s fishy", "Fish Fry"],
   ["Gulab at first bite", "Gulab Jamun"],
+  ["Butter late than never", "Butter Chicken"],
+  ["Holy chole", "Chole Bhature"],
+  ["Pav at first sight", "Pav Bhaji"],
+  ["Prawn to be wild", "Prawn Curry"],
+  ["Earn brownie points", "Chocolate Brownie"],
+  ["Vada you waiting for?", "Medu Vada"],
+  ["Aloo, is it me you’re looking for?", "Aloo Paratha"],
+  ["Thali ho!", "Veg Thali"],
+  ["Hello, dal-ing", "Dal Makhani"],
+  ["Rice to meet you", "Lemon Rice"],
+  ["Out of your shell", "Crab Masala"],
+  ["Sprout and about", "Sprouts Chaat"],
+  ["Feeling chilli?", "Chilli Paneer"],
+  ["Keen on quinoa", "Quinoa Salad"],
 ];
 
 const STEPS = [
@@ -27,17 +42,57 @@ const STEPS = [
   ["Say yes", "Only a clear yes places the order. Then watch it travel from the kitchen to your door."],
 ] as const;
 
+/** The part of the form that decides what someone can order. */
+function foodQuery(form: HTMLFormElement): string {
+  const data = new FormData(form);
+  const allergens = data.getAll("allergens").join(",");
+  return String(new URLSearchParams({ city: String(data.get("city")), diet: String(data.get("diet")), ...(allergens && { allergens }) }));
+}
+
+/** Dishes with a pun first, then the rest, so a strict diet still fills the row. */
+function tiles(dishes: string[]): [pun: string | null, dish: string][] {
+  const punned = CRAVINGS.filter(([, dish]) => dishes.includes(dish));
+  const plain = dishes.filter((dish) => !CRAVINGS.some(([, d]) => d === dish)).map((dish): [null, string] => [null, dish]);
+  return [...punned, ...plain].slice(0, 10);
+}
+
 export function Welcome() {
   const [tab, setTab] = useState<Tab>("demo");
   const [wish, setWish] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const start = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const [query, setQuery] = useState(() => String(new URLSearchParams(FIRST_CHOICE)));
+  const [offer, setOffer] = useState<{ query: string; city: string; dishes: string[] } | null>(null);
+  const [offerFailed, setOfferFailed] = useState(false);
+  const wishIsOff = wish !== null && offer !== null && !offer.dishes.includes(wish);
 
-  function show(next: Tab) {
+  useEffect(() => {
+    let current = true; // an older answer must not replace a newer one
+    api<{ city: string; dishes: string[] }>("GET", `/api/on-offer?${query}`).then(
+      (found) => { if (current) { setOffer({ query, ...found }); setOfferFailed(false); } },
+      () => { if (current) setOfferFailed(true); },
+    );
+    return () => { current = false; };
+  }, [query]);
+
+  function open(next: Tab) {
+    if (next !== tab) setQuery(String(new URLSearchParams(FIRST_CHOICE))); // each tab starts with an untouched form
     setTab(next);
     setError(null);
+  }
+
+  function show(next: Tab) {
+    open(next);
     void start.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  function pickDish(dish: string) {
+    setWish(dish);
+    if (tab === "login") return show("demo"); // the dishes shown fit this form, not an account we don't know yet
+    if (form.current) setQuery(foodQuery(form.current));
+    show(tab);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -51,7 +106,7 @@ export function Welcome() {
     try {
       await api("POST", `/api/auth/${tab}`, tab === "demo" ? food : tab === "login" ? login : { ...food, ...login, address: text("address") });
       try {
-        if (wish) sessionStorage.setItem("genie:wish", `I’d like ${wish}`);
+        if (wish && !wishIsOff) sessionStorage.setItem("genie:wish", `I’d like ${wish}`);
       } catch {}
       window.location.reload();
     } catch (e) {
@@ -85,12 +140,12 @@ export function Welcome() {
             <div ref={start} className="rounded-3xl bg-card p-6 text-ink shadow-plate sm:p-8">
               <div role="group" aria-label="How to start" className="flex gap-1 rounded-2xl bg-cream p-1">
                 {TABS.map(([id, label]) => (
-                  <button key={id} aria-pressed={tab === id} onClick={() => { setTab(id); setError(null); }} className={`flex-auto whitespace-nowrap rounded-xl px-2 py-2 text-sm font-semibold sm:text-base ${tab === id ? "bg-white shadow-sm" : "text-muted hover:text-ink"}`}>{label}</button>
+                  <button key={id} aria-pressed={tab === id} onClick={() => open(id)} className={`flex-auto whitespace-nowrap rounded-xl px-2 py-2 text-sm font-semibold sm:text-base ${tab === id ? "bg-white shadow-sm" : "text-muted hover:text-ink"}`}>{label}</button>
                 ))}
               </div>
-              <form key={tab} onSubmit={submit} className="mt-5 space-y-4">
+              <form key={tab} ref={form} onSubmit={submit} onChange={(e) => { if (tab !== "login") setQuery(foodQuery(e.currentTarget)); }} className="mt-5 space-y-4">
                 {wish && (
-                  <p className="flex items-center gap-3 rounded-2xl bg-cream px-3 py-2 font-medium"><DishPhoto name={wish} className="size-10 shrink-0 rounded-full" /><span className="flex-1">Craving {wish}</span><button type="button" onClick={() => setWish(null)} className="text-sm font-semibold text-chili-dark underline underline-offset-4">Clear</button></p>
+                  <p className="flex items-center gap-3 rounded-2xl bg-cream px-3 py-2 font-medium"><DishPhoto name={wish} className="size-10 shrink-0 rounded-full" /><span className="flex-1" role="status">{wishIsOff ? `${wish} isn’t on right now for this city, diet and allergies` : `Craving ${wish}`}</span><button type="button" onClick={() => setWish(null)} className="text-sm font-semibold text-chili-dark underline underline-offset-4">Clear</button></p>
                 )}
                 {tab !== "login" && <p className="text-muted">{tab === "demo" && "No sign-up. "}This is a demo: no real food, no payment.</p>}
                 {tab !== "demo" && (
@@ -111,14 +166,20 @@ export function Welcome() {
 
       <section aria-labelledby="cravings" className="mx-auto max-w-6xl px-5 pt-14 sm:px-8">
         <h2 id="cravings" className="font-display text-4xl font-extrabold leading-tight">What’s your stomach saying?</h2>
-        <p className="text-lg text-muted">Pick one and Genie will have it on the tip of its tongue. What’s on the menu depends on your city.</p>
-        <ul className="mt-7 grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 lg:grid-cols-5">
-          {CRAVINGS.map(([pun, dish]) => (
+        <p className="text-lg text-muted" role="status">
+          {offer === null
+            ? offerFailed ? "We couldn’t load the menu. You can still start chatting." : "Peeking into the kitchens…"
+            : offer.dishes.length > 0
+              ? `Open now in ${offer.city}, and fine for the diet and allergies in the form above. Pick one and it’s on the tip of Genie’s tongue.`
+              : `The tandoors are snoozing: nothing that fits is open in ${offer.city} right now. Most kitchens open at 10 in the morning.`}
+        </p>
+        <ul className={`mt-7 grid min-h-48 grid-cols-2 gap-x-3 gap-y-7 transition-opacity sm:grid-cols-3 lg:grid-cols-5 ${offer?.query === query ? "" : "opacity-50"}`}>
+          {tiles(offer?.dishes ?? []).map(([pun, dish]) => (
             <li key={dish}>
-              <button onClick={() => { setWish(dish); show(tab === "login" ? "login" : tab); }} aria-label={`${dish}: ${pun}`} className="group w-full rounded-3xl p-2 text-center">
+              <button onClick={() => pickDish(dish)} aria-label={pun ? `${dish}: ${pun}` : dish} className="group w-full rounded-3xl p-2 text-center">
                 <DishPhoto name={dish} className="mx-auto size-36 rounded-full shadow-plate transition-transform group-hover:scale-105" />
-                <span className="mt-2 block font-display text-lg font-bold leading-tight">{pun}</span>
-                <span className="text-sm text-muted">{dish}</span>
+                <span className="mt-2 block font-display text-lg font-bold leading-tight">{pun ?? dish}</span>
+                {pun && <span className="text-sm text-muted">{dish}</span>}
               </button>
             </li>
           ))}

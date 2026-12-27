@@ -5,6 +5,7 @@ import { GET as getRestaurants } from "@/app/api/restaurants/route";
 import type { DatabaseHandle } from "@/server/db/client";
 import { RATE_LIMITS } from "@/server/domain/rate-limit";
 import { issueEvalToken } from "@/server/domain/identity/access";
+import { Client } from "./client";
 import { india, loadedDatabase, LUNCH } from "./support";
 
 const globals = globalThis as { __twiggyDb?: DatabaseHandle };
@@ -116,3 +117,28 @@ it("limits searches by address", async () => {
   expect((await search()).status).toBe(429);
   vi.setSystemTime(LUNCH);
 }, 60_000);
+
+it("the front page offers only dishes that this visitor can find and order now", async () => {
+  let minute = 90; // each visitor gets a fresh minute, so the rate limit stays out of the way
+  const visitor = new Client();
+  const lists: string[] = [];
+  for (const who of ["city=Bengaluru&diet=veg", "city=Delhi&diet=nonveg", "city=Chennai&diet=jain&allergens=dairy,peanut"]) {
+    vi.setSystemTime(LUNCH.getTime() + minute++ * 60_000);
+    const { status, body } = await visitor.call("GET", `/api/on-offer?${who}`);
+    expect(status).toBe(200);
+    expect(body.dishes.length).toBeGreaterThan(0);
+    expect(new Set(body.dishes).size).toBe(body.dishes.length);
+    for (const dish of body.dishes) {
+      const found = await visitor.call("GET", `/api/dishes?${who}&limit=1&dish=${encodeURIComponent(dish)}`);
+      expect(found.body.total, `${dish}, ${who}`).toBeGreaterThan(0);
+    }
+    lists.push(body.dishes.join());
+  }
+  // The bug this replaced: every visitor was offered the same ten dishes.
+  expect(lists[0]).not.toMatch(/Fish Fry|Veg Dum Biryani|Paneer Tikka Salad|Chicken/);
+
+  expect((await visitor.call("GET", "/api/on-offer?city=Pune&alergens=peanut")).status).toBe(400);
+  expect((await visitor.call("GET", "/api/on-offer?city=Atlantis")).body.error.code).toBe("UNKNOWN_CITY");
+  vi.setSystemTime(india("03:00"));
+  expect((await visitor.call("GET", "/api/on-offer?city=Pune&diet=veg")).body).toEqual({ city: "Pune", dishes: [] });
+});

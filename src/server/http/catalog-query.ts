@@ -44,6 +44,7 @@ const bothOrNeither = (q: { lat?: number; lng?: number }) => (q.lat === undefine
 // strictObject matters for safety: a typo such as "alergens=peanut" must be an error,
 // not a search that silently ignores the allergy.
 const needsQuery = z.strictObject(needsShape);
+const onOfferQuery = z.strictObject({ ...needsShape, city: text });
 const restaurantQuery = z.strictObject(filterShape).refine(bothOrNeither, { path: ["lat"], error: "lat and lng go together" });
 const dishQuery = z
   .strictObject({ ...filterShape, sort: z.enum(["rating", "price", "eta"]).default("rating") })
@@ -87,6 +88,11 @@ function toFilters(q: z.output<typeof restaurantQuery>): CatalogFilters {
 }
 
 export const parseNeeds = (params: URLSearchParams) => toNeeds(parse(needsQuery, params));
+
+export function parseOnOffer(params: URLSearchParams) {
+  const q = parse(onOfferQuery, params);
+  return { city: q.city, needs: toNeeds(q) };
+}
 
 export function parseRestaurantSearch(params: URLSearchParams) {
   const q = parse(restaurantQuery, params);

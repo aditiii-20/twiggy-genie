@@ -9,6 +9,7 @@ Everything is filtered in the database. Prices are whole rupees and times are mi
 | `GET /api/dishes` | Dishes that pass every filter |
 | `GET /api/restaurants` | Restaurants with at least one such dish, with the count, lowest price and fastest ETA |
 | `GET /api/restaurants/{id}/menu` | One menu (accepts `diet` and `allergens` only), and how many dishes were hidden for safety |
+| `GET /api/on-offer` | Names of the dishes someone could order now (accepts `city`, `diet` and `allergens` only). The front page uses it |
 
 ## Filters
 

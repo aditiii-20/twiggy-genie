@@ -257,4 +257,7 @@ The first design worked, but it was plain and didn't make anyone hungry. It was 
 | "Pick this" on a restaurant card writes a chat message | Adding to the cart directly | One way to order, with the same checks |
 | Jokes in headings only | Jokes everywhere | Allergy warnings, totals and errors have to be plain |
 
-**Problem found:** hidden text for screen readers escaped the scrolling chat and gave the whole page a second scrollbar.
+**Problems found**
+
+- Hidden text for screen readers escaped the scrolling chat and gave the whole page a second scrollbar.
+- The front page, designed by Claude, offered the same ten dishes to every visitor. In Bengaluru, the first city in the list, three of them aren't sold, so Genie answered "unavailable" to a dish the page had just suggested. The project owner found it by using the site. The front page now asks the server (`GET /api/on-offer`) for the same list Genie reads, and a test checks that every dish offered can be found.

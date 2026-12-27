@@ -4,6 +4,8 @@ import type { Profile } from "./api";
 const CITIES = ["Bengaluru", "Chennai", "Delhi", "Hyderabad", "Mumbai", "Pune"];
 const DIETS = [["veg", "Vegetarian"], ["jain", "Jain"], ["eggetarian", "Vegetarian, plus eggs"], ["nonveg", "I eat everything"]] as const;
 const ALLERGENS = [["peanut", "Peanut"], ["tree_nut", "Tree nuts"], ["dairy", "Dairy"], ["gluten", "Gluten"], ["egg", "Egg"], ["soy", "Soy"], ["shellfish", "Shellfish"]] as const;
+/** What an untouched form says. */
+export const FIRST_CHOICE = { city: CITIES[0]!, diet: DIETS[0][0] };
 export const KNOWN_ALLERGENS: string[] = ALLERGENS.map(([value]) => value);
 
 export const field = "mt-1 block w-full rounded-xl border border-ink/25 bg-white px-3 py-2.5 hover:border-ink";

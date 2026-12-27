@@ -10,6 +10,7 @@ import * as login from "@/app/api/auth/login/route";
 import * as logout from "@/app/api/auth/logout/route";
 import * as me from "@/app/api/me/route";
 import * as menu from "@/app/api/restaurants/[id]/menu/route";
+import * as onOffer from "@/app/api/on-offer/route";
 import * as order from "@/app/api/orders/[id]/route";
 import * as orders from "@/app/api/orders/route";
 import * as preview from "@/app/api/orders/preview/route";
@@ -25,7 +26,7 @@ const ROUTES: [string, object][] = [
   ["/api/me/tokens/:id", token], ["/api/me/tokens", tokens], ["/api/me", me], ["/api/eval/token", evalToken],
   ["/api/cart/items/:dishId", cartItem], ["/api/cart/items", cartItems], ["/api/cart", cart],
   ["/api/orders/preview", preview], ["/api/orders/:id/cancel", cancel], ["/api/orders/:id", order], ["/api/orders", orders],
-  ["/api/restaurants/:id/menu", menu], ["/api/restaurants", restaurants], ["/api/dishes", dishes],
+  ["/api/restaurants/:id/menu", menu], ["/api/restaurants", restaurants], ["/api/dishes", dishes], ["/api/on-offer", onOffer],
 ];
 
 type Handler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
