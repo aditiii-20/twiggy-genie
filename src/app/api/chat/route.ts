@@ -32,21 +32,25 @@ export function POST(request: Request) {
     await limitRate(db, "chat-minute", diner.userId, now);
     await limitRate(db, "chat-day", diner.userId, now);
     const models: string[] = [];
+    let ordered = false;
     const result = await runGenie(db, diner, messages as unknown as UIMessage[], model, now, request.signal);
     return createUIMessageStreamResponse({
       headers: { "Cache-Control": "no-store" },
       stream: toUIMessageStream({
         stream: result.stream,
         sendReasoning: false,
-        // For the evals: what this answer took. Nothing secret, and the page ignores it.
+        // Sees every part of the answer. For the evals: what this answer took. Nothing secret, and the page ignores it.
         messageMetadata: ({ part }) => {
+          if (part.type === "tool-result" && part.toolName === "place_order" && (part.output as { status?: string } | null)?.status === "PLACED") ordered = true;
           if (part.type === "finish-step") models.push(part.response.modelId);
           if (part.type === "finish") return { models, inputTokens: part.totalUsage.inputTokens, outputTokens: part.totalUsage.outputTokens };
         },
         // The real reason goes to our log. A model provider's error text can contain account details.
         onError: (error) => {
           log("error", "genie.failed", { error });
-          return "Genie is very busy right now. Nothing was ordered by this message. Please try again in a moment.";
+          return ordered
+            ? "Your order is placed. Genie just couldn’t finish its sentence. You can follow the order next to your cart."
+            : "Genie is very busy right now. Nothing was ordered by this message. Please try again in a moment.";
         },
       }),
     });

@@ -261,3 +261,6 @@ The first design worked, but it was plain and didn't make anyone hungry. It was 
 
 - Hidden text for screen readers escaped the scrolling chat and gave the whole page a second scrollbar.
 - The front page, designed by Claude, offered the same ten dishes to every visitor. In Bengaluru, the first city in the list, three of them aren't sold, so Genie answered "unavailable" to a dish the page had just suggested. The project owner found it by using the site. The front page now asks the server (`GET /api/on-offer`) for the same list Genie reads, and a test checks that every dish offered can be found.
+- When the two reliable models were resting after a failure, Genie tried only the third and then gave up. Resting models are now tried last instead of never, and all of them get a second round after 2.5 seconds. The evals haven't been repeated since.
+- If the model failed after an order went through, the error still said "Nothing was ordered". It now says that the order is placed.
+- "Try again" sends the same message again only if nothing had finished. If a dish was already added, it asks Genie to go on, so nothing is added twice.

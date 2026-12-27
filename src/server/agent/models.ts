@@ -7,6 +7,10 @@ import { log } from "@/server/observability/log";
 
 const FIRST_ANSWER_MS = 12_000;
 const REST_MS = 60_000;
+/** Short overloads pass in seconds, so every model gets a second chance. */
+const PAUSE_MS = 2_500;
+/** No new try after this long: the whole answer has to fit in the 60 seconds a request may take. */
+const GIVE_UP_MS = 25_000;
 /** Models that failed a moment ago, and until when to leave them alone. Shared by requests in this process. */
 const resting = new Map<string, number>();
 
@@ -47,13 +51,17 @@ async function startStream(model: LanguageModelV4, options: Parameters<LanguageM
   }
 }
 
-/** Looks like one model. Tries each in turn, and lets a failing one rest for a minute. */
-export function firstAvailable(models: readonly LanguageModelV4[], firstAnswerMs = FIRST_ANSWER_MS): LanguageModelV4 {
+/** Looks like one model. Tries each in turn, twice. A failing one rests for a minute: it is still tried, but last. */
+export function firstAvailable(models: readonly LanguageModelV4[], firstAnswerMs = FIRST_ANSWER_MS, pauseMs = PAUSE_MS): LanguageModelV4 {
   async function attempt<T>(signal: AbortSignal | undefined, run: (model: LanguageModelV4) => PromiseLike<T>): Promise<T> {
-    const awake = models.filter((m) => (resting.get(m.modelId) ?? 0) <= Date.now());
+    const started = performance.now();
+    const isResting = (m: LanguageModelV4) => (resting.get(m.modelId) ?? 0) > Date.now();
+    const order = [...models.filter((m) => !isResting(m)), ...models.filter(isResting)];
     let failure: unknown;
-    // If all of them are resting, trying anyway is better than giving up.
-    for (const model of awake.length > 0 ? awake : models) {
+    for (const [i, model] of [...order, ...order].entries()) {
+      if (i === order.length) await new Promise((go) => setTimeout(go, pauseMs));
+      if (i > 0 && performance.now() - started > GIVE_UP_MS) break;
+      signal?.throwIfAborted();
       try {
         const answer = await run(model);
         resting.delete(model.modelId);

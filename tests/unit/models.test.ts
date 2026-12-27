@@ -46,9 +46,20 @@ it("moves on when a model starts but says nothing", async () => {
   expect(await answer(firstAvailable([a.model, b.model], 50))).toBe("from b");
 });
 
-it("still tries when every model is resting, and reports the failure if none answers", async () => {
-  const a = model({ fail: overloaded }, { say: "recovered" });
-  const only = firstAvailable([a.model]);
+it("gives every model a second chance after a pause", async () => {
+  const [a, b] = [model({ fail: overloaded }, { say: "a, second time" }), model({ fail: overloaded })];
+  expect(await answer(firstAvailable([a.model, b.model], 50, 1))).toBe("a, second time");
+});
+
+it("goes back to a resting model when the only one awake fails too", async () => {
+  const [a, b] = [model({ fail: overloaded }, { say: "a again" }), model({ say: "b1" }, { fail: overloaded })];
+  const both = firstAvailable([a.model, b.model], 50, 60_000); // a pause this long would fail the test
+  expect([await answer(both), await answer(both)]).toEqual(["b1", "a again"]);
+});
+
+it("reports the failure if none answers, and still tries next time", async () => {
+  const a = model({ fail: overloaded }, { fail: overloaded }, { say: "recovered" });
+  const only = firstAvailable([a.model], 50, 1);
   await expect(answer(only)).rejects.toBe(overloaded);
   expect(await answer(only)).toBe("recovered");
 });

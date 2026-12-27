@@ -77,6 +77,7 @@ function ConnectAssistant() {
   }
   async function revoke(id: string) {
     await api("DELETE", `/api/me/tokens/${id}`).catch((e: Error) => setError(e.message));
+    setFresh(null); // it may be the key that was just removed
     await load();
   }
 

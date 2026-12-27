@@ -74,7 +74,7 @@ export function Genie({ userId, profile: initialProfile, cravings }: { userId: s
   const [language, setLanguage] = useState<Language>("en-IN");
   /** The last message was spoken, so the answer will be too. */
   const [spoken, setSpoken] = useState(false);
-  const { messages, setMessages, sendMessage, status, error, stop, clearError } = useChat({ transport: new DefaultChatTransport({ api: "/api/chat" }) });
+  const { messages, setMessages, sendMessage, status, error, stop, clearError, regenerate } = useChat({ transport: new DefaultChatTransport({ api: "/api/chat" }) });
   const [input, setInput] = useState("");
   const [cart, setCart] = useState<Cart | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
@@ -142,8 +142,17 @@ export function Genie({ userId, profile: initialProfile, cravings }: { userId: s
     clearError();
     stopSpeaking();
     setSpoken(byVoice);
+    setCartOpen(false); // on a small screen it covers the answer
     void sendMessage({ text: text.trim() });
     setInput("");
+  }
+  // What Genie finished before it failed stays done: asking the same thing again could add a dish twice.
+  const unfinished = messages.at(-1)?.role === "assistant" ? messages.at(-1)!.parts.filter(isTool).filter((t) => t.state === "output-available") : [];
+  const placed = unfinished.some((t) => t.toolName === "place_order" && (t.output as { status?: string }).status === "PLACED");
+  function tryAgain() {
+    if (unfinished.length > 0) return say("Please go on");
+    clearError();
+    void regenerate();
   }
   const voice = useVoice((sentence) => say(sentence, true));
   async function leave() {
@@ -216,7 +225,12 @@ export function Genie({ userId, profile: initialProfile, cravings }: { userId: s
               </div>
             )}
             {messages.length === 0 && <div className="mt-8"><Notes notes={notes} /></div>}
-            {error && <p role="alert" className="mt-4 max-w-2xl rounded-xl border border-bad/40 bg-card px-4 py-3 text-bad">{readError(error)}</p>}
+            {error && (
+              <div className={`mt-4 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 ${placed ? "border-ok/40 text-ok" : "border-bad/40 text-bad"}`}>
+                <p role="alert" className="min-w-0 flex-1 basis-60">{readError(error)}</p>
+                {!placed && <button type="button" onClick={tryAgain} className="rounded-xl border border-ink/25 px-4 py-2 font-semibold text-ink hover:border-ink">Try again</button>}
+              </div>
+            )}
             <div ref={end} className="h-6" />
           </div>
 

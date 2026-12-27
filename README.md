@@ -61,7 +61,7 @@ Open the site and choose **Try it now**: no sign-up needed. Genie finds food wit
 
 - **It can't order by itself.** The tool that places an order doesn't exist for the model until you answer a preview with a plain yes. "Yes, but make it two" isn't one. The check is ordinary code, and so is the order that follows.
 - **The preview is drawn from the server's numbers,** not from what the model says.
-- **It keeps working when a model doesn't.** If one Gemini model is overloaded, slow or out of quota, the next one answers.
+- **It keeps working when a model doesn't.** If one Gemini model is overloaded, slow or out of quota, the next one answers. If all of them fail, each gets a second chance after a short pause. After that the chat shows a "Try again" button.
 
 How it works is in the [architecture](ARCHITECTURE.md#genie).
 
@@ -165,6 +165,23 @@ The organisers have not given us a judging credential, and we have not invented 
 |---|---|
 | `GET /api/health` | The process is up |
 | `GET /api/health/ready` | The database answers and the menu data is loaded: `200`, otherwise `503` |
+
+## How AI was used
+
+This project was built with Claude Code, which wrote most of the code, tests and documents. The project owner set the requirements for each milestone, chose between the options, and tested the site by using it.
+
+**Decided by the owner**
+- A restaurant takes orders only if it is marked open *and* it is inside its opening hours.
+- Test accounts can order at night during a time-limited judging window. Claude suggested it, and the owner approved it knowing that the endpoint is public.
+- The extras: voice, Hinglish, "my usual" and live tracking.
+- The first design was rejected for one that feels like a food delivery app, with real food photos.
+
+**What the AI got wrong**
+- Its first eval grader gave 95%. A stricter one gave 65% for the same run, and then Genie was improved.
+- The front page offered dishes that the visitor's city doesn't sell. The owner found it by using the site.
+- It put the least reliable model first. That model failed 17 times and answered once, so now it is last.
+
+**Why Genie can't order by itself:** the tool that places orders isn't given to the model until our code has seen a preview and then a plain "yes". The confirmation id comes from the server, so the model can't invent one. See [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Documents
 

@@ -187,6 +187,16 @@ describe("the chat endpoint", () => {
     expect(await (await signedIn()).call("POST", "/api/chat", { messages: [message("hi")] })).toMatchObject({ status: 503, body: { error: { code: "GENIE_UNAVAILABLE" } } });
   });
 
+  it("if the model fails after the order went through, the message says so", async () => {
+    const me = await start();
+    script(add(), preview, ask);
+    await me.say("a dosa");
+    const before = await orderCount();
+    script({ call: "place_order", args: {} }, { fail: new Error("overloaded") });
+    await expect(me.say("yes")).rejects.toThrow(/Your order is placed/);
+    expect(await orderCount()).toBe(before + 1);
+  });
+
   it("a failing model gives a plain apology, without the provider's own words", async () => {
     script({ fail: new Error("billing account 98765 is suspended") });
     await expect((await start()).say("hi")).rejects.toThrow(/very busy.*Nothing was ordered/);
